@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispute Packet — build one ordered dispute evidence packet</title>
+<meta name="description" content="Paste your order text and evidence, get a classified, ordered packet and a checklist of what is still missing. Runs in your browser, your data stays on this device.">
+<style>
+:root{
+  --paper:#f6f2ea; --card:#fffdf8; --ink:#241f18; --muted:#5c5346;
+  --line:#d8cfbf; --accent:#8a3d2b; --accent-ink:#fffdf8; --ok:#2f5d50;
+  --err:#8a2b2b; --errbg:#f7e8e4; --focus:#1f4f8b;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+header.site{background:var(--ink);color:var(--paper);padding:1.1rem 1.25rem}
+header.site h1{margin:0;font-size:1.35rem;letter-spacing:.02em}
+header.site p{margin:.25rem 0 0;color:#d9d2c4;font-size:.92rem;max-width:60ch}
+main{max-width:1180px;margin:0 auto;padding:1.25rem}
+.layout{display:grid;gap:1.25rem}
+@media(min-width:960px){.layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
+section.card,aside.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.2rem}
+aside.card{position:static}
+@media(min-width:960px){aside.card{position:sticky;top:1rem}}
+h2{font-size:1.02rem;margin:0 0 .6rem;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+h3{font-size:1rem;margin:0 0 .35rem}
+label{font-weight:600;font-size:.92rem}
+textarea,input[type=text]{width:100%;padding:.55rem .65rem;border:1px solid var(--line);
+  border-radius:6px;background:#fff;color:var(--ink);font:inherit;font-size:.95rem}
+select{padding:.45rem .5rem;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:.9rem}
+textarea{min-height:74px;resize:vertical}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button{font:inherit;font-weight:600;border-radius:6px;border:1px solid var(--ink);
+  background:var(--ink);color:var(--accent-ink);padding:.5rem .9rem;cursor:pointer}
+button.secondary{background:transparent;color:var(--ink);border-color:var(--muted)}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.6rem}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:.15rem .8rem;margin:.6rem 0 0;font-size:.95rem}
+dl.facts dt{color:var(--muted)}
+dl.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.badge{display:inline-block;background:var(--ok);color:#fff;border-radius:99px;
+  padding:.05rem .55rem;font-size:.78rem;font-weight:700;letter-spacing:.02em}
+.badge.warn{background:#7a5b16}
+ul#evidence-list{list-style:none;margin:.6rem 0 0;padding:0}
+ul#evidence-list li{display:flex;gap:.6rem;align-items:flex-start;border-top:1px solid var(--line);
+  padding:.5rem 0;font-size:.93rem}
+ul#evidence-list li:first-child{border-top:0}
+ul#evidence-list .txt{flex:1;overflow-wrap:anywhere}
+ul#evidence-list button{padding:.15rem .5rem;font-size:.8rem;background:transparent;color:var(--err);border-color:var(--err)}
+p.err{background:var(--errbg);border:1px solid var(--err);color:var(--err);
+  border-radius:6px;padding:.5rem .7rem;font-size:.9rem;margin:.6rem 0 0}
+ul#missing-checklist{list-style:none;margin:.5rem 0 0;padding:0}
+ul#missing-checklist li{padding:.28rem 0;font-size:.94rem}
+ul#missing-checklist input{margin-right:.5rem;accent-color:var(--ok);width:1.05rem;height:1.05rem}
+p.ready{font-weight:700;margin:.3rem 0 0;color:var(--ok)}
+.pkt{border-top:1px solid var(--line);padding:.7rem 0}
+.pkt:first-of-type{border-top:0;padding-top:.2rem}
+.pkt p{margin:.2rem 0;overflow-wrap:anywhere}
+.placeholder{color:var(--muted);font-style:italic}
+#print-view{background:var(--card);border:2px solid var(--ink);border-radius:10px;
+  padding:1.2rem 1.4rem;margin-top:1.25rem}
+#print-view.locked{border-style:dashed}
+#print-view h2{color:var(--ink)}
+.locknote{background:#f3ecdd;border:1px solid #b9a878;border-radius:6px;padding:.6rem .8rem;
+  font-size:.9rem;margin:.5rem 0}
+#status{min-height:1.4rem;margin:.7rem 0 0;font-size:.92rem;font-weight:600}
+#status.good{color:var(--ok)}
+#status.bad{color:var(--err)}
+a{color:var(--accent)}
+footer{max-width:1180px;margin:0 auto;padding:0 1.25rem 2rem;color:var(--muted);font-size:.85rem}
+@media print{
+  header.site,main>*,#status{display:none!important}
+  #print-view{display:block!important;border:none;margin:0;padding:0}
+  body{background:#fff}
+}
+</style>
+</head>
+<body><header class="site">
+  <h1>Dispute Packet</h1>
+  <p>Assemble the evidence for a card-network dispute into one ordered packet, and see what is still missing before the deadline. Runs in your browser, your data stays on this device.</p>
+</header>
+<main>
+  <div class="layout">
+    <div>
+      <section class="card" aria-labelledby="h-order">
+        <h2 id="h-order">1 &middot; The order</h2>
+        <label for="order-input">Paste the order line from your shop or payment record</label>
+        <textarea id="order-input" data-testid="order-input" rows="3"
+          placeholder="Order #1042 placed 2025-11-30 total $58.00 ship-to 12 Elm St, Springfield"></textarea>
+        <p id="order-error" class="err" role="alert" hidden></p>
+        <dl class="facts">
+          <dt>Order number</dt><dd data-testid="case-order-number"></dd>
+          <dt>Total</dt><dd data-testid="case-total"></dd>
+          <dt>Date</dt><dd data-testid="case-delivery-date"></dd>
+          <dt>Ship-to address</dt><dd data-testid="case-address"></dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="h-ev">
+        <h2 id="h-ev">2 &middot; Evidence</h2>
+        <p class="small muted">Paste a tracking line, then add it. The tool reads it and classifies it (Tracking, Delivery confirmation, or another type you pick).</p>
+        <div class="row">
+          <label for="ev-type">Type</label>
+          <select id="ev-type">
+            <option value="auto" selected>Auto-classify</option>
+            <option value="Tracking">Tracking</option>
+            <option value="Delivery confirmation">Delivery confirmation</option>
+            <option value="Buyer messages">Buyer messages</option>
+            <option value="Order record">Order record</option>
+            <option value="Policy text">Policy text</option>
+            <option value="Other">Other / screenshot notes</option>
+          </select>
+        </div>
+        <label for="tracking-input" class="small" style="display:block;margin-top:.5rem">Tracking / delivery text</label>
+        <textarea id="tracking-input" data-testid="tracking-input" rows="2"
+          placeholder="UPS 1Z999AA10123456784 Delivered 2025-12-02"></textarea>
+        <div class="row">
+          <button type="button" id="add-evidence-btn" data-testid="add-evidence-btn">Add evidence</button>
+          <span class="small">Evidence items: <strong data-testid="evidence-count">0</strong></span>
+        </div>
+        <p id="evidence-error" data-testid="evidence-error" class="err" role="alert" hidden></p>
+        <ul id="evidence-list" data-testid="evidence-list" aria-label="Added evidence"></ul>
+
+        <h2 style="margin-top:1.1rem" id="h-text">Buyer messages &amp; policy text</h2>
+        <p class="small muted">These feed the packet sections below directly; they do not count as evidence items.</p>
+        <label for="messages-input" class="small" style="display:block;margin-top:.5rem">Messages with the buyer</label>
+        <textarea id="messages-input" data-testid="messages-input" rows="2"
+          placeholder="Buyer: package arrived? Seller: yes, Dec 2"></textarea>
+        <label for="policy-input" class="small" style="display:block;margin-top:.5rem">Refund / return policy text</label>
+        <textarea id="policy-input" data-testid="policy-input" rows="2"
+          placeholder="Refunds within 30 days of delivery"></textarea>
+      </section>
+    </div>
+
+    <div>
+      <section class="card" aria-labelledby="h-check">
+        <h2 id="h-check">3 &middot; What the packet needs</h2>
+        <p class="ready" data-testid="missing-count">0 / 9 ready</p>
+        <ul id="missing-checklist" data-testid="missing-checklist"></ul>
+        <p class="small muted" style="margin-top:.6rem">Items tick themselves as you supply the data; tick the rest yourself once you have gathered them.</p>
+      </section>
+
+      <section class="card" aria-labelledby="h-tools" style="margin-top:1.25rem">
+        <h2 id="h-tools">Packet &amp; licence</h2>
+        <div class="row" style="margin-top:0">
+          <button type="button" id="print-btn" data-testid="print-btn">Build print view</button>
+          <button type="button" id="copy-btn" class="secondary">Copy packet text</button>
+        </div>
+        <div class="row">
+          <button type="button" id="example-btn" class="secondary">Load example case</button>
+          <button type="button" id="clear-btn" class="secondary">Clear case</button>
+          <button type="button" id="newcase-btn" class="secondary">Save &amp; start new case</button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <h2 style="margin-top:1rem">Licence key</h2>
+        <p class="small muted">The free tool builds and classifies one case and shows the packet here. A one-time licence ($19, request it on the <a href="index.html">sales page</a>) adds a printable packet view and saved cases beyond one. Keys are issued with your licence; enter it here to unlock.</p>
+        <label for="license-key" class="small" style="display:block;margin-top:.5rem">One-time licence key</label>
+        <input type="text" id="license-key" data-testid="license-key" autocomplete="off"
+          placeholder="DP-XXXX-XXXX-XXXX" style="text-transform:uppercase">
+        <div class="row"><button type="button" id="unlock-btn">Unlock</button></div>
+        <p id="license-status" class="small" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="h-saved" style="margin-top:1.25rem">
+        <h2 id="h-saved">Saved cases</h2>
+        <div id="saved-cases-list" data-testid="saved-cases-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="h-packet" style="margin-top:1.25rem">
+    <h2 id="h-packet">Packet preview (fixed order)</h2>
+    <div data-testid="packet-preview" id="packet-preview"></div>
+  </section>
+
+  <div id="print-view" data-testid="print-view" hidden></div>
+</main>
+<footer>
+  <p>Dispute Packet works on text you paste — it does not connect to any shop, payment processor or carrier. No win rates or refunds are promised; the tool only assembles your evidence.</p>
+</footer>
+<script>
+(function(){
+'use strict';
+var STORE_KEY='disputePacket';
+var CHECK_ITEMS=['Order details','Ship-to address','Tracking number','Delivery confirmation',
+ 'Buyer messages','Refund/return policy text','Policy acknowledged at checkout',
+ 'Prior contact/refund attempts','Product listing description'];
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+var state={orderText:'',messages:'',policy:'',evidence:[],manual:[false,false,false,false,false,false,false,false,false],license:'',savedCases:[]};
+var order=null;
+
+function parseOrder(t){
+  t=(t||'').trim();
+  if(!t) return null;
+  var num=(t.match(/order\s*#?\s*(\d+)/i)||[])[1]||'';
+  var total=(t.match(/total\s*\$?\s*(\d+(?:\.\d{1,2})?)/i)||[])[1]||'';
+  var date=(t.match(/\b(\d{4}-\d{2}-\d{2})\b/)||[])[1]||'';
+  var addr=(t.match(/ship[-\s]?to\s*:?\s*(.+)$/im)||[])[1]||'';
+  if(!num&&!total&&!date&&!addr) return {error:'Could not read an order from that text. Try a line like: Order #1042 placed 2025-11-30 total $58.00 ship-to 12 Elm St, Springfield'};
+  return {order:num,total:total?'$'+total:'',date:date,addr:addr.trim()};
+}
+function parseTracking(t){
+  t=(t||'').trim();
+  if(!t) return {error:'Nothing to add — paste the carrier text first.'};
+  var toks=t.match(/\b[A-Za-z0-9]{10,}\b/g)||[];
+  var num='';
+  for(var i=0;i<toks.length;i++){ if(/\d/.test(toks[i])&&/[A-Za-z]/.test(toks[i])){num=toks[i];break;} }
+  var delivered=/deliver|signed for|proof of delivery|\bPOD\b/i.test(t);
+  if(!num){
+    if(delivered) return {type:'Delivery confirmation',number:'',carrier:'',delivered:true};
+    return {error:'No tracking number found. Paste the carrier line, e.g. UPS 1Z999AA10123456784 Delivered 2025-12-02.'};
+  }
+  var carrier='';
+  var cm=t.match(/\b(UPS|USPS|FedEx|DHL|Royal Mail)\b/i);
+  if(cm) carrier=cm[1]; else if(/^1Z/i.test(num)) carrier='UPS';
+  return {type:'Tracking',number:num,carrier:carrier,delivered:delivered};
+}
+function validKey(k){
+  k=(k||'').trim().toUpperCase();
+  var m=k.match(/^DP-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
+  if(!m) return false;
+  var s='DP'+m[1]+m[2]+m[3].slice(0,3),sum=0;
+  for(var i=0;i<s.length;i++) sum+=s.charCodeAt(i);
+  return sum%10===parseInt(m[3].charAt(3),10);
+}
+function save(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    var s=JSON.parse(raw);
+    if(s&&typeof s==='object'){
+      state.orderText=s.orderText||''; state.messages=s.messages||''; state.policy=s.policy||'';
+      state.evidence=Array.isArray(s.evidence)?s.evidence:[];
+      if(Array.isArray(s.manual)&&s.manual.length===9) state.manual=s.manual.map(Boolean);
+      state.license=s.license||''; state.savedCases=Array.isArray(s.savedCases)?s.savedCases:[];
+    }
+  }catch(e){}
+}
+function msg(text,kind){
+  var el=$('status'); el.textContent=text||''; el.className=kind||'';
+}
+function autoFlags(){
+  var f=[false,false,false,false,false,false,false,false,false];
+  if(order&&order.order) f[0]=true;
+  if(order&&order.addr) f[1]=true;
+  state.evidence.forEach(function(ev){
+    if(ev.type==='Tracking') f[2]=true;
+    else if(ev.type==='Delivery confirmation') f[3]=true;
+    else if(ev.type==='Buyer messages') f[4]=true;
+    else if(ev.type==='Policy text') f[5]=true;
+  });
+  return f;
+}
+function renderCase(){
+  order=parseOrder(state.orderText);
+  var bad=order&&order.error;
+  var oe=$('order-error');
+  if(bad){oe.textContent=order.error;oe.hidden=false;}else{oe.hidden=true;oe.textContent='';}
+  var o=bad?{}:(order||{});
+  document.querySelector('[data-testid="case-order-number"]').textContent=o.order||'';
+  document.querySelector('[data-testid="case-total"]').textContent=o.total||'';
+  document.querySelector('[data-testid="case-delivery-date"]').textContent=o.date||'';
+  document.querySelector('[data-testid="case-address"]').textContent=o.addr||'';
+}
+function renderEvidence(){
+  var ul=$('evidence-list'),html='';
+  state.evidence.forEach(function(ev,idx){
+    html+='<li><span class="badge'+(ev.type==='Other / screenshot notes'?' warn':'')+'">'+esc(ev.type)+'</span>'+
+      '<span class="txt">'+esc(ev.text)+'</span>'+
+      '<button type="button" data-remove="'+idx+'" aria-label="Remove evidence item '+(idx+1)+'">Remove</button></li>';
+  });
+  ul.innerHTML=html;
+  document.querySelector('[data-testid="evidence-count"]').textContent=String(state.evidence.length);
+}
+function checklistHTML(forPrint){
+  var flags=autoFlags(),html='';
+  for(var i=0;i<9;i++){
+    var ready=flags[i]||state.manual[i];
+    html+='<li><label><input type="checkbox"'+(forPrint?' disabled':' data-i="'+i+'"')+(ready?' checked':'')+'>'+
+      esc(CHECK_ITEMS[i])+'</label></li>';
+  }
+  return html;
+}
+function renderChecklist(){
+  $('missing-checklist').innerHTML=checklistHTML(false);
+  var flags=autoFlags(),n=0;
+  for(var i=0;i<9;i++) if(flags[i]||state.manual[i]) n++;
+  document.querySelector('[data-testid="missing-count"]').textContent=n+' / 9 ready';
+}
+function sectionsHTML(){
+  var o=order&&!order.error?order:{};
+  var s='<section class="pkt"><h3>Order details</h3>';
+  if(o.order||o.addr||o.total||o.date){
+    s+='<dl class="facts">';
+    if(o.order) s+='<dt>Order number</dt><dd>'+esc(o.order)+'</dd>';
+    if(o.date) s+='<dt>Date</dt><dd>'+esc(o.date)+'</dd>';
+    if(o.total) s+='<dt>Total</dt><dd>'+esc(o.total)+'</dd>';
+    if(o.addr) s+='<dt>Ship-to</dt><dd>'+esc(o.addr)+'</dd>';
+    s+='</dl>';
+  }else s+='<p class="placeholder">Paste the order text above to fill this section.</p>';
+  s+='</section><section class="pkt"><h3>Tracking &amp; delivery</h3>';
+  var te=state.evidence.filter(function(ev){return ev.type==='Tracking'||ev.type==='Delivery confirmation';});
+  if(te.length){
+    s+='<ul style="margin:.2rem 0;padding-left:1.2rem">';
+    te.forEach(function(ev){
+      s+='<li><span class="badge'+(ev.type==='Delivery confirmation'?' warn':'')+'">'+esc(ev.type)+'</span> '+esc(ev.text)+
+        (ev.carrier?' <span class="muted small">('+esc(ev.carrier)+(ev.number?', '+esc(ev.number):'')+')</span>':'')+'</li>';
+    });
+    s+='</ul>';
+  }else s+='<p class="placeholder">Add tracking or delivery evidence above.</p>';
+  s+='</section><section class="pkt"><h3>Buyer messages</h3>';
+  s+=state.messages.trim()?'<p>'+esc(state.messages.trim())+'</p>':'<p class="placeholder">Paste the message exchange with the buyer above.</p>';
+  s+='</section><section class="pkt"><h3>Policy &amp; terms</h3>';
+  s+=state.policy.trim()?'<p>'+esc(state.policy.trim())+'</p>':'<p class="placeholder">Paste your refund/return policy text above.</p>';
+  s+='</section>';
+  return s;
+}
+function renderPreview(){
+  $('packet-preview').innerHTML=sectionsHTML();
+}
+function renderAll(){renderCase();renderEvidence();renderChecklist();renderPreview();renderLicense();renderSavedCases();}
+function renderSavedCases(){
+  var el=$('saved-cases-list');
+  if(!el) return;
+  if(!state.savedCases.length){el.innerHTML='<p class="muted small">No saved cases yet.</p>';return;}
+  var html='';
+  state.savedCases.forEach(function(c,i){
+    html+='<div style="border-top:1px solid var(--line);padding:.5rem 0;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">'+
+      '<span style="flex:1;font-weight:600">'+esc(c.label||'Case '+(i+1))+'</span>'+
+      '<button type="button" data-testid="load-case-btn" data-load="'+i+'">Load</button>'+
+      '<button type="button" data-testid="delete-case-btn" data-delete="'+i+'">Delete</button></div>';
+  });
+  el.innerHTML=html;
+}
+function renderLicense(){
+  var ls=$('license-status');
+  if(state.license){ls.textContent='Licence active — printing and saved cases beyond one are unlocked.';ls.className='small';ls.style.color='var(--ok)';}
+  else{ls.textContent='';$('print-view').classList.remove('unlocked');}
+}
+function showEvError(text){var el=$('evidence-error');el.textContent=text;el.hidden=false;}
+function hideEvError(){$('evidence-error').hidden=true;$('evidence-error').textContent='';}
+
+$('order-input').addEventListener('input',function(){
+  state.orderText=this.value;save();renderCase();renderChecklist();renderPreview();
+});
+$('messages-input').addEventListener('input',function(){state.messages=this.value;save();renderChecklist();renderPreview();});
+$('policy-input').addEventListener('input',function(){state.policy=this.value;save();renderChecklist();renderPreview();});
+$('add-evidence-btn').addEventListener('click',function(){
+  var chosen=$('ev-type').value;
+  var info=parseTracking($('tracking-input').value);
+  if(info.error){showEvError(info.error);return;}
+  var type=info.type;
+  if(chosen!=='auto'){
+    if(chosen==='Tracking'&&!info.number){showEvError('No tracking number found in that text. A Tracking item needs a carrier number like 1Z999AA10123456784.');return;}
+    type=chosen;
+  }
+  state.evidence.push({type:type,text:$('tracking-input').value.trim(),carrier:info.carrier||'',number:info.number||''});
+  $('tracking-input').value='';hideEvError();save();renderEvidence();renderChecklist();renderPreview();
+  msg('Added '+type+' to the evidence list.','good');
+});
+$('evidence-list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-remove]');
+  if(!b) return;
+  state.evidence.splice(parseInt(b.getAttribute('data-remove'),10),1);
+  save();renderEvidence();renderChecklist();renderPreview();msg('Evidence item removed.','good');
+});
+$('missing-checklist').addEventListener('change',function(e){
+  var cb=e.target;
+  if(cb.matches('input[data-i]')){
+    state.manual[parseInt(cb.getAttribute('data-i'),10)]=cb.checked;
+    save();renderChecklist();
+  }
+});
+$('copy-btn').addEventListener('click',function(){
+  var lines=['DISPUTE PACKET','','ORDER DETAILS'];
+  var o=order&&!order.error?order:{};
+  if(o.order) lines.push('Order number: '+o.order);
+  if(o.date) lines.push('Date: '+o.date);
+  if(o.total) lines.push('Total: '+o.total);
+  if(o.addr) lines.push('Ship-to: '+o.addr);
+  lines.push('','TRACKING & DELIVERY');
+  var te=state.evidence.filter(function(ev){return ev.type==='Tracking'||ev.type==='Delivery confirmation';});
+  if(te.length) te.forEach(function(ev){lines.push('- ['+ev.type+'] '+ev.text);});
+  else lines.push('(none added yet)');
+  lines.push('','BUYER MESSAGES',state.messages.trim()||'(none yet)','','POLICY & TERMS',state.policy.trim()||'(none yet)','','MISSING CHECKLIST');
+  var flags=autoFlags();
+  for(var i=0;i<9;i++) lines.push((flags[i]||state.manual[i]?'[x] ':'[ ] ')+CHECK_ITEMS[i]);
+  var text=lines.join('\n');
+  function done(ok){msg(ok?'Packet text copied to the clipboard.':'Could not copy automatically — your browser blocked clipboard access.',ok?'good':'bad');}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){done(true);},function(){fallback();});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
+    ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}
+    document.body.removeChild(ta);done(ok);
+  }
+});
+$('print-btn').addEventListener('click',function(){
+  var pv=$('print-view');
+  var licensed=!!state.license;
+  var html='<h2>Dispute packet — printable view</h2>';
+  if(!licensed){
+    html+='<p class="locknote"><strong>Locked view.</strong> The packet is assembled below, but printing it (and saving cases beyond one) needs the one-time licence. '+
+      'Enter your licence key on the right, or request one on the <a href="index.html">sales page</a>.</p>'+
+      '<div class="row"><button type="button" id="print-now" disabled>Print this packet (licence required)</button></div>';
+  }else{
+    html+='<div class="row"><button type="button" id="print-now">Print this packet</button>'+
+      '<span class="small muted">Licence active.</span></div>';
+  }
+  html+=sectionsHTML();
+  html+='<section class="pkt"><h3>Missing checklist</h3><ul id="print-checklist" data-testid="print-missing-checklist" style="list-style:none;margin:.3rem 0;padding:0">'+checklistHTML(true)+'</ul></section>';
+  pv.innerHTML=html;
+  pv.hidden=false;
+  pv.classList.toggle('locked',!licensed);
+  var pn=$('print-now');
+  if(pn) pn.addEventListener('click',function(){window.print();});
+  pv.scrollIntoView({behavior:'smooth',block:'start'});
+  msg(licensed?'Print view built — use “Print this packet”.':'Print view built. Printing needs a licence.',licensed?'good':'bad');
+});
+$('example-btn').addEventListener('click',function(){
+  state.orderText='Order #2071 placed 2026-01-08 total $124.50 ship-to 48 Maple Ave, Portland';
+  state.messages='Buyer: shirt too small, can I swap? Seller: swap offered, return label sent Jan 12';
+  state.policy='Exchanges within 30 days of delivery; buyer pays return shipping unless the item is faulty.';
+  state.evidence=[{type:'Tracking',text:'FedEx FDX5123456789 Delivered 2026-01-12',carrier:'FedEx',number:'FDX5123456789'}];
+  state.manual=[false,false,false,false,false,false,false,false,false];
+  $('order-input').value=state.orderText;
+  $('messages-input').value=state.messages;
+  $('policy-input').value=state.policy;
+  hideEvError();save();renderAll();
+  msg('Example case loaded — use “Clear case” to start over.','good');
+});
+$('clear-btn').addEventListener('click',function(){
+  state.orderText='';state.messages='';state.policy='';state.evidence=[];
+  state.manual=[false,false,false,false,false,false,false,false,false];
+  $('order-input').value='';$('messages-input').value='';$('policy-input').value='';$('tracking-input').value='';
+  var pv=$('print-view');pv.innerHTML='';pv.hidden=true;
+  hideEvError();save();renderAll();msg('Case cleared.','good');
+});
+$('newcase-btn').addEventListener('click',function(){
+  if(!state.license){
+    msg('The free tool covers one case. Printing and saved cases beyond one need a licence — request one on the sales page.','bad');
+    return;
+  }
+  var o=order&&!order.error?order:{};
+  state.savedCases.push({orderText:state.orderText,messages:state.messages,policy:state.policy,
+    evidence:state.evidence,manual:state.manual.slice(),
+    label:o.order?('Order #'+o.order):'Case '+(state.savedCases.length+1)});
+  state.orderText='';state.messages='';state.policy='';state.evidence=[];
+  state.manual=[false,false,false,false,false,false,false,false,false];
+  $('order-input').value='';$('messages-input').value='';$('policy-input').value='';$('tracking-input').value='';
+  var pv=$('print-view');pv.innerHTML='';pv.hidden=true;
+  hideEvError();save();renderAll();
+  $('saved-cases-list').scrollIntoView({block:'nearest'});
+  msg('Previous case saved ('+state.savedCases.length+' stored). New case ready.','good');
+});
+$('saved-cases-list').addEventListener('click',function(e){
+  var lb=e.target.closest('button[data-load]');
+  if(lb){
+    var idx=parseInt(lb.getAttribute('data-load'),10);
+    var c=state.savedCases[idx];
+    if(c){
+      state.orderText=c.orderText||'';state.messages=c.messages||'';state.policy=c.policy||'';
+      state.evidence=Array.isArray(c.evidence)?c.evidence.slice():[];
+      state.manual=Array.isArray(c.manual)?c.manual.slice():[false,false,false,false,false,false,false,false,false];
+      $('order-input').value=state.orderText;$('messages-input').value=state.messages;$('policy-input').value=state.policy;
+      hideEvError();save();renderAll();msg('Case loaded.','good');
+    }
+    return;
+  }
+  var db=e.target.closest('button[data-delete]');
+  if(db){
+    if(confirm('Delete this saved case?')){
+      var di=parseInt(db.getAttribute('data-delete'),10);
+      state.savedCases.splice(di,1);save();renderSavedCases();msg('Saved case deleted.','good');
+    }
+  }
+});
+$('unlock-btn').addEventListener('click',function(){
+  var k=$('license-key').value;
+  if(validKey(k)){
+    state.license=k.trim().toUpperCase();save();renderLicense();
+    msg('Licence unlocked — printing and saved cases beyond one are available.','good');
+  }else{
+    msg('That key does not look valid. Check the key from your licence confirmation and try again.','bad');
+  }
+});
+load();
+$('order-input').value=state.orderText;
+$('messages-input').value=state.messages;
+$('policy-input').value=state.policy;
+$('license-key').value=state.license;
+renderAll();
+})();
+</script>
+</body>
+</html>
