@@ -1,0 +1,13 @@
+name: Licence request
+description: Ask for a licence or a change to a tool
+body:
+  - type: markdown
+    attributes:
+      value: "This form is public. Do not post card details, addresses or customer data. No payment is taken here; payment details follow in a reply."
+  - type: input
+    id: tool
+    attributes: {label: Which tool?}
+    validations: {required: true}
+  - type: textarea
+    id: need
+    attributes: {label: What do you need it to do for you?}

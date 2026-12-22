@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="BoxTally — number your boxes, list what's inside, find it without opening everything, and tick off delivery. $12 one-time licence, works offline.">
+<title>BoxTally — know what's in every box before you unpack</title>
+<style>
+:root{
+  --paper:#f5f2ea; --card:#fffdf7; --ink:#20262e; --muted:#57616d;
+  --accent:#0e5f52; --accent-ink:#ffffff; --line:#cfc8b8;
+  --fragile:#8a4b00; --ok:#1c6b3c; --err:#9b1c1c;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+#page{max-width:780px;margin:0 auto;padding:0 20px 64px}
+
+/* ---- hero ---- */
+.hero{padding:48px 0 32px;text-align:center}
+.hero h1{font-size:2.2rem;margin:0 0 8px;letter-spacing:.01em}
+.hero .tagline{font-size:1.15rem;color:var(--muted);margin:0 0 24px}
+
+/* ---- CTA ---- */
+.cta-box{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:28px 24px;text-align:center;margin-bottom:36px}
+.cta-box .price{font-size:2.4rem;font-weight:800;margin:0 0 4px}
+.cta-box .price-sub{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+.buy-btn{display:inline-block;font:inherit;font-weight:700;font-size:1.1rem;
+  padding:14px 32px;border-radius:10px;border:2px solid var(--accent);
+  background:var(--accent);color:var(--accent-ink);text-decoration:none;
+  cursor:pointer;transition:background .15s,box-shadow .15s}
+.buy-btn:hover{background:#0a4a40}
+.buy-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.cta-box .cta-note{margin:14px 0 0;font-size:.9rem;color:var(--muted)}
+
+/* ---- sections ---- */
+section{margin-bottom:32px}
+section h2{font-size:1.35rem;margin:0 0 12px}
+
+/* ---- feature list ---- */
+.features{list-style:none;padding:0;margin:0}
+.features li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;
+  gap:10px;align-items:flex-start}
+.features li:last-child{border-bottom:none}
+.feat-icon{flex-shrink:0;width:28px;height:28px;border-radius:50%;
+  background:var(--accent);color:var(--accent-ink);display:flex;
+  align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+.feat-text strong{display:block;margin-bottom:2px}
+.feat-text span{color:var(--muted);font-size:.95rem}
+
+/* ---- licence table ---- */
+.licence-table{width:100%;border-collapse:collapse;margin-top:8px}
+.licence-table th,.licence-table td{text-align:left;padding:10px 12px;
+  border-bottom:1px solid var(--line);vertical-align:top}
+.licence-table th{font-weight:700;background:var(--card)}
+.licence-table td:first-child{font-weight:600}
+.licence-table .check{color:var(--ok);font-weight:700}
+.licence-table .dash{color:var(--muted)}
+
+/* ---- how it works ---- */
+.steps{counter-reset:step;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:step;padding:12px 0 12px 40px;position:relative;
+  border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:none}
+.steps li::before{content:counter(step);position:absolute;left:0;top:12px;
+  width:28px;height:28px;border-radius:50%;background:var(--accent);
+  color:var(--accent-ink);display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.85rem}
+.steps li strong{display:block;margin-bottom:2px}
+.steps li span{color:var(--muted);font-size:.95rem}
+
+/* ---- privacy ---- */
+.privacy{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:20px;margin-top:8px}
+.privacy p{margin:0 0 8px}
+.privacy p:last-child{margin-bottom:0}
+
+/* ---- footer ---- */
+footer{border-top:1px solid var(--line);padding-top:20px;margin-top:16px;
+  color:var(--muted);font-size:.9rem;text-align:center}
+footer a{color:var(--accent)}
+
+/* ---- responsive ---- */
+@media(max-width:480px){
+  .hero h1{font-size:1.6rem}
+  .cta-box .price{font-size:1.8rem}
+  .licence-table th,.licence-table td{padding:8px 6px;font-size:.92rem}
+}
+</style>
+</head>
+<body>
+<div id="page">
+
+  <div class="hero">
+    <h1>BoxTally</h1>
+    <p class="tagline">Number your boxes, write down what's inside, find it without opening everything, and tick boxes off as they arrive.</p>
+  </div>
+
+  <div class="cta-box">
+    <p class="price">$12</p>
+    <p class="price-sub">One-time payment · unlimited boxes · printable label sheet</p>
+    <p class="cta-note">This is an inventory tool, not a shipping system — check labels against your carrier's requirements.</p>
+    <a class="buy-btn" href="https://github.com/rkrafted/desk-tools/issues/new?template=order.yml&amp;title=Licence%20request%3A%20moving-box-labels" role="button">Request a licence</a>
+    <p class="cta-note">Orders are confirmed by reply — no instant checkout, no account needed.</p>
+  </div>
+
+  <section>
+    <h2>What BoxTally does</h2>
+    <ul class="features">
+      <li>
+        <span class="feat-icon" aria-hidden="true">1</span>
+        <span class="feat-text">
+          <strong>Number your boxes</strong>
+          <span>Give each box a name like Kitchen-1 or Office-3. The list grows as you pack.</span>
+        </span>
+      </li>
+      <li>
+        <span class="feat-icon" aria-hidden="true">2</span>
+        <span class="feat-text">
+          <strong>List what's inside</strong>
+          <span>Type the items you pack into each box — plates, files, chargers — so you always know the contents.</span>
+        </span>
+      </li>
+      <li>
+        <span class="feat-icon" aria-hidden="true">3</span>
+        <span class="feat-text">
+          <strong>Mark fragile boxes</strong>
+          <span>Flag any box that needs careful handling so movers or family know at a glance.</span>
+        </span>
+      </li>
+      <li>
+        <span class="feat-icon" aria-hidden="true">4</span>
+        <span class="feat-text">
+          <strong>Search instantly</strong>
+          <span>Type a word and see which box it's in. No need to dig through stacks.</span>
+        </span>
+      </li>
+      <li>
+        <span class="feat-icon" aria-hidden="true">5</span>
+        <span class="feat-text">
+          <strong>Tick off delivery</strong>
+          <span>Mark each box as delivered and watch the count update. Know exactly what has arrived.</span>
+        </span>
+      </li>
+      <li>
+        <span class="feat-icon" aria-hidden="true">6</span>
+        <span class="feat-text">
+          <strong>Print label sheets</strong>
+          <span>With the paid licence, print a sheet of labels — box name, item count, fragile flag — for sticking on each box.</span>
+        </span>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <strong>Open the tool in your browser</strong>
+        <span>BoxTally is two HTML files. Open app.html and start packing — no install, no account, no internet needed.</span>
+      </li>
+      <li>
+        <strong>Pack, list, and search</strong>
+        <span>Add boxes, fill in their contents, mark fragile items. Search finds any item across all boxes instantly.</span>
+      </li>
+      <li>
+        <strong>Track delivery and unpack</strong>
+        <span>Tick boxes as they arrive. When you unpack, search for what you need before opening anything.</span>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Free vs. paid licence</h2>
+    <table class="licence-table">
+      <thead>
+        <tr><th>Feature</th><th>Free</th><th>Paid ($12)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Create boxes</td><td class="check">Up to 3</td><td class="check">Unlimited</td></tr>
+        <tr><td>List items per box</td><td class="check">✓</td><td class="check">✓</td></tr>
+        <tr><td>Mark fragile</td><td class="check">✓</td><td class="check">✓</td></tr>
+        <tr><td>Search all boxes</td><td class="check">✓</td><td class="check">✓</td></tr>
+        <tr><td>Tick off delivery</td><td class="check">✓</td><td class="check">✓</td></tr>
+        <tr><td>Printable label sheet</td><td class="dash">—</td><td class="check">✓</td></tr>
+        <tr><td>Data stored locally</td><td class="check">✓</td><td class="check">✓</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px;color:var(--muted);font-size:.95rem">
+      The free version is fully usable for a small move of up to 3 boxes.
+      The paid licence unlocks unlimited boxes and the printable label sheet — use the button above to ask for one.
+    </p>
+  </section>
+
+  <section>
+    <h2>Your data stays on your machine</h2>
+    <div class="privacy">
+      <p>BoxTally runs entirely in your browser. All boxes, items, and settings are saved in your browser's local storage — nothing is sent to any server.</p>
+      <p>There are no accounts, no cloud sync, no tracking. Close the tab and your data is still there next time you open the file.</p>
+      <p>If you clear your browser data, the boxes are gone — so keep the file safe and avoid clearing storage mid-move.</p>
+    </div>
+  </section>
+
+  <div style="text-align:center;margin:32px 0">
+    <a class="buy-btn" href="https://github.com/rkrafted/desk-tools/issues/new?template=order.yml&amp;title=Licence%20request%3A%20moving-box-labels" role="button">Request a licence — $12</a>
+    <p class="cta-note">Orders are confirmed by reply, not by instant checkout.</p>
+  </div>
+
+  <footer>
+    <p><a href="app.html">Open the tool</a> · BoxTally · All data stays in your browser's localStorage.</p>
+  </footer>
+
+</div>
+</body>
+</html>
