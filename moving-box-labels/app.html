@@ -84,6 +84,7 @@ footer a{color:var(--accent)}
 }
 @media (max-width:480px){
   .row-form{flex-direction:column;align-items:stretch}
+  .row-form .field{flex:0 0 auto}
   .row-form button{width:100%}
   .actions button{width:100%}
 }
@@ -437,10 +438,8 @@ function renderLabels(){
   state.boxes.forEach(function(box){
     var d=document.createElement("div");
     d.className="label";d.setAttribute("data-testid","label");
-    var n=document.createElement("div");n.className="l-name";n.textContent=box.name;
-    d.appendChild(n);
-    var c=document.createElement("div");c.className="l-count";
-    c.textContent=box.name+" \u2014 "+box.items.length;
+    var c=document.createElement("div");c.className="l-name";
+    c.textContent=box.name+" \u2014 "+box.items.length+(box.items.length===1?" item":" items");
     d.appendChild(c);
     if(box.fragile){
       var f=document.createElement("div");f.className="l-fragile";f.textContent="FRAGILE";
