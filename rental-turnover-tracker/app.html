@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UnitProof — Turnover Checklist &amp; Cost Tracker</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --clr-bg:#f5f3ef;--clr-surface:#fff;--clr-border:#d4d0c8;
+  --clr-text:#1e1e1e;--clr-text2:#4a4a4a;--clr-accent:#1a5c3a;
+  --clr-accent2:#237a4e;--clr-danger:#a63232;--clr-warn:#8a6d10;
+  --clr-warn-bg:#fdf6e3;--clr-checked:#e8f5e9;
+  --radius:6px;--shadow:0 1px 3px rgba(0,0,0,.08);
+}
+html{font-size:15px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--clr-bg);color:var(--clr-text);line-height:1.5;padding:0 0 3rem}
+h1{font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.05rem;font-weight:600;margin-bottom:.5rem}
+h3{font-size:.92rem;font-weight:600;margin-bottom:.35rem}
+header{background:var(--clr-accent);color:#fff;padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+header h1{color:#fff}
+.hdr-right{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+main{max-width:960px;margin:0 auto;padding:1rem}
+.card{background:var(--clr-surface);border:1px solid var(--clr-border);border-radius:var(--radius);padding:.85rem;margin-bottom:.85rem;box-shadow:var(--shadow)}
+label{display:block;font-size:.82rem;font-weight:600;margin-bottom:.2rem;color:var(--clr-text2)}
+input,select,button{font-size:.9rem;padding:.4rem .55rem;border:1px solid var(--clr-border);border-radius:var(--radius);outline:none}
+input:focus,select:focus{border-color:var(--clr-accent)}
+button{cursor:pointer;font-weight:600;border:none;padding:.45rem .85rem}
+.btn-primary{background:var(--clr-accent);color:#fff}
+.btn-primary:hover{background:var(--clr-accent2)}
+.btn-danger{background:var(--clr-danger);color:#fff}
+.btn-sm{font-size:.78rem;padding:.3rem .55rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end}
+.row input,.row select{flex:1 1 120px;min-width:0}
+.msg{font-size:.82rem;margin-top:.3rem;padding:.3rem .5rem;border-radius:var(--radius);display:none}
+.msg.error{display:block;background:#fde8e8;color:var(--clr-danger)}
+.msg.success{display:block;background:var(--clr-checked);color:var(--clr-accent)}
+ul{list-style:none}
+li{padding:.35rem 0;border-bottom:1px solid var(--clr-border);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+li:last-child{border-bottom:none}
+.unit-item{cursor:pointer;padding:.45rem .6rem;border-radius:var(--radius);margin-bottom:.25rem;transition:background .15s}
+.unit-item:hover,.unit-item.active{background:var(--clr-checked)}
+.unit-item.active{font-weight:700}
+.item-row{display:flex;align-items:center;gap:.5rem;width:100%}
+.item-row .item-label{flex:1}
+.item-row .item-room-tag{font-size:.72rem;background:var(--clr-bg);padding:.15rem .4rem;border-radius:3px;color:var(--clr-text2)}
+.item-row.checked .item-label{text-decoration:line-through;color:#888}
+.expense-row{display:flex;align-items:center;gap:.5rem;width:100%;flex-wrap:wrap}
+.expense-row .exp-desc{flex:1}
+.expense-row .exp-amount{font-weight:700;white-space:nowrap}
+.stat{font-size:1.6rem;font-weight:700;color:var(--clr-accent)}
+.stat-label{font-size:.78rem;color:var(--clr-text2)}
+.stats-row{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:.5rem}
+.stat-box{text-align:center}
+#limit-warning{display:none;background:var(--clr-warn-bg);color:var(--clr-warn);padding:.5rem .75rem;border-radius:var(--radius);margin-top:.4rem;font-size:.85rem;font-weight:600}
+#limit-warning.visible{display:block}
+.lic-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.lic-row input{flex:1 1 180px}
+#licence-status{font-size:.78rem;font-weight:700;padding:.2rem .5rem;border-radius:3px}
+#licence-status.active{background:var(--clr-checked);color:var(--clr-accent)}
+#licence-status.inactive{background:#fde8e8;color:var(--clr-danger)}
+.tabs{display:flex;gap:0;margin-bottom:.75rem;border-bottom:2px solid var(--clr-border)}
+.tab-btn{background:none;border:none;padding:.5rem .85rem;font-weight:600;color:var(--clr-text2);border-bottom:2px solid transparent;margin-bottom:-2px;cursor:pointer}
+.tab-btn.active{color:var(--clr-accent);border-bottom-color:var(--clr-accent)}
+.tab-panel{display:block}
+.tab-panel.active{display:block}
+.vac-entry{font-size:.85rem;color:var(--clr-text2)}
+.no-data{font-size:.85rem;color:#999;padding:.5rem 0}
+@media(max-width:500px){
+  .row{flex-direction:column}
+  .row input,.row select{flex:1 1 auto}
+  .stats-row{gap:.75rem}
+}
+@media print{
+  header,.no-print{display:none!important}
+  .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<header class="no-print">
+  <h1>UnitProof</h1>
+  <div class="hdr-right">
+    <span id="licence-status" data-testid="licence-status" class="inactive">inactive</span>
+  </div>
+</header>
+
+<main>
+  <!-- Units Section -->
+  <div class="card no-print">
+    <h2>Units</h2>
+    <div class="row">
+      <div style="flex:1 1 200px">
+        <label for="inp-unit-name">Unit name</label>
+        <input id="inp-unit-name" data-testid="unit-name" type="text" placeholder="e.g. Maple St #2">
+      </div>
+      <button data-testid="unit-add" class="btn-primary" onclick="addUnit()">Add Unit</button>
+    </div>
+    <div id="unit-msg" class="msg"></div>
+    <div style="margin-top:.6rem">
+      <ul data-testid="unit-list" id="unit-list"></ul>
+    </div>
+    <button class="btn-sm" style="margin-top:.5rem" onclick="clearAllData()">Clear all data</button>
+    <div id="clear-msg" class="msg"></div>
+  </div>
+
+  <!-- License Section -->
+  <div class="card no-print">
+    <h2>Licence</h2>
+    <div class="lic-row">
+      <input data-testid="license-key" id="inp-lic-key" type="text" placeholder="XXXX-XXXX-XXXX-XXXX">
+      <button data-testid="license-apply" class="btn-primary" onclick="applyLicense()">Apply</button>
+    </div>
+    <div id="lic-msg" class="msg"></div>
+  </div>
+
+  <!-- Main working area (shown when a unit is selected) -->
+  <div id="work-area">
+    <div class="card">
+      <h2 id="work-unit-title">Unit</h2>
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="checklist" onclick="switchTab('checklist')">Checklist</button>
+        <button class="tab-btn" data-tab="expenses" onclick="switchTab('expenses')">Expenses</button>
+        <button class="tab-btn" data-tab="vacancy" onclick="switchTab('vacancy')">Vacancy</button>
+        <button class="tab-btn" data-tab="report" data-testid="report-tab" onclick="switchTab('report')">Report</button>
+      </div>
+
+      <!-- Checklist Panel -->
+      <div class="tab-panel active" id="panel-checklist">
+        <div class="row no-print">
+          <div style="flex:2 1 160px">
+            <label for="inp-item-name">Item</label>
+            <input data-testid="item-name" id="inp-item-name" type="text" placeholder="e.g. Replace carpet">
+          </div>
+          <div style="flex:1 1 100px">
+            <label for="sel-item-room">Room</label>
+            <select data-testid="item-room" id="sel-item-room">
+              <option value="Flooring">Flooring</option>
+              <option value="Walls">Walls</option>
+              <option value="Kitchen">Kitchen</option>
+              <option value="Bathroom">Bathroom</option>
+              <option value="Plumbing">Plumbing</option>
+              <option value="Electrical">Electrical</option>
+              <option value="HVAC">HVAC</option>
+              <option value="Exterior">Exterior</option>
+              <option value="Appliances">Appliances</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <button data-testid="item-add" class="btn-primary" onclick="addItem()">Add</button>
+        </div>
+        <div id="item-msg" class="msg"></div>
+        <div id="limit-warning" data-testid="limit-warning" style="display:none"></div>
+        <div style="margin-top:.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+          <span class="stat-label">Remaining: </span><span class="stat" data-testid="remaining-count" id="remaining-count">0</span>
+          <span id="item-cap-info" class="stat-label" style="margin-left:auto"></span>
+        </div>
+        <ul data-testid="item-list" id="item-list" style="margin-top:.4rem"></ul>
+      </div>
+
+      <!-- Expenses Panel -->
+      <div class="tab-panel" id="panel-expenses">
+        <div class="row no-print">
+          <div style="flex:1 1 100px">
+            <label for="inp-exp-amount">Amount ($)</label>
+            <input data-testid="expense-amount" id="inp-exp-amount" type="number" min="0" step="0.01" placeholder="0">
+          </div>
+          <div style="flex:2 1 160px">
+            <label for="inp-exp-desc">Description</label>
+            <input data-testid="expense-desc" id="inp-exp-desc" type="text" placeholder="e.g. Plumbing repair">
+          </div>
+          <div style="flex:1 1 130px">
+            <label for="inp-exp-date">Date</label>
+            <input id="inp-exp-date" type="date">
+          </div>
+          <button data-testid="expense-add" id="btn-exp-submit" class="btn-primary" onclick="addExpense()">Add</button>
+          <button data-testid="expense-save" id="btn-exp-save" class="btn-primary" style="display:none" onclick="saveExpense()">Save</button>
+        </div>
+        <div id="exp-msg" class="msg"></div>
+        <div class="stats-row" style="margin-top:.5rem">
+          <div class="stat-box">
+            <div class="stat" data-testid="expense-total" id="expense-total">0</div>
+            <div class="stat-label">Total</div>
+          </div>
+        </div>
+        <ul id="expense-list" style="margin-top:.4rem"></ul>
+      </div>
+
+      <!-- Vacancy Panel -->
+      <div class="tab-panel" id="panel-vacancy">
+        <div class="row no-print">
+          <div style="flex:1 1 120px">
+            <label for="inp-vac-start">Start date</label>
+            <input data-testid="vacancy-start" id="inp-vac-start" type="date">
+          </div>
+          <div style="flex:1 1 120px">
+            <label for="inp-vac-end">End date</label>
+            <input data-testid="vacancy-end" id="inp-vac-end" type="date">
+          </div>
+          <button data-testid="vacancy-add" class="btn-primary" onclick="addVacancy()">Add</button>
+        </div>
+        <div id="vac-msg" class="msg"></div>
+        <div class="stats-row" style="margin-top:.5rem">
+          <div class="stat-box">
+            <div class="stat" data-testid="vacancy-days" id="vacancy-days">0</div>
+            <div class="stat-label">Vacancy days</div>
+          </div>
+        </div>
+        <div id="vac-list" style="margin-top:.4rem"></div>
+      </div>
+
+      <!-- Report Panel -->
+      <div class="tab-panel" id="panel-report">
+        <div id="report-content"></div>
+        <button class="btn-primary no-print" style="margin-top:.5rem" onclick="printReport()">Print Report</button>
+        <button class="btn-primary no-print" data-testid="csv-export" style="margin-top:.5rem" onclick="exportCSV()">Export CSV (paid)</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+  /* ── State ── */
+  let state = loadState();
+  let activeUnitId = null;
+  let editingExpenseId = null;
+
+  function loadState(){
+    try{
+      const s = JSON.parse(localStorage.getItem('unitproof_state'));
+      if(s && s.units) return s;
+    }catch(e){}
+    const raw = localStorage.getItem('unitproof_state');
+    if(raw){
+      try{
+        const s = JSON.parse(raw);
+        if(s && s._seeded) return s;
+      }catch(e){}
+    }
+    const fresh = {units:[], licence:null, _seeded:true};
+    localStorage.setItem('unitproof_state', JSON.stringify(fresh));
+    return fresh;
+  }
+  function saveState(){
+    localStorage.setItem('unitproof_state', JSON.stringify(state));
+  }
+
+  function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+  /* ── Licence ── */
+  function isLicensed(){return state.licence !== null}
+
+  function renderLicence(){
+    const el = document.querySelector('[data-testid="licence-status"]');
+    if(!el) return;
+    if(isLicensed()){
+      el.textContent = 'active';
+      el.className = 'active';
+    } else {
+      el.textContent = 'inactive';
+      el.className = 'inactive';
+    }
+  }
+
+  window.applyLicense = function(){
+    const key = document.getElementById('inp-lic-key').value.trim();
+    const re = /^[A-Za-z0-9]{4}(-[A-Za-z0-9]{4}){3}$/;
+    const msg = document.getElementById('lic-msg');
+    if(!re.test(key)){
+      msg.className = 'msg error';
+      msg.textContent = 'Invalid key format. Use XXXX-XXXX-XXXX-XXXX.';
+      return;
+    }
+    state.licence = key;
+    saveState();
+    renderLicence();
+    msg.className = 'msg success';
+    msg.textContent = 'Licence applied. All paid features unlocked.';
+    renderAll();
+  };
+
+  /* ── Units ── */
+  function getActiveUnit(){
+    if(!activeUnitId) return null;
+    return state.units.find(u=>u.id===activeUnitId)||null;
+  }
+
+  window.addUnit = function(){
+    const inp = document.getElementById('inp-unit-name');
+    const name = inp.value.trim();
+    const msg = document.getElementById('unit-msg');
+    if(!name){
+      msg.className='msg error'; msg.textContent='Please enter a unit name.'; return;
+    }
+    state.units.push({id:genId(), name:name, items:[], expenses:[], vacancies:[]});
+    saveState();
+    inp.value='';
+    msg.className='msg success'; msg.textContent='Unit added.';
+    activeUnitId = state.units[state.units.length-1].id;
+    renderAll();
+  };
+
+  window.selectUnit = function(id){
+    activeUnitId = id;
+    editingExpenseId = null;
+    renderAll();
+  }
+
+  /* ── Checklist Items ── */
+  window.addItem = function(){
+    const unit = getActiveUnit();
+    if(!unit) return;
+    const nameInp = document.getElementById('inp-item-name');
+    const roomSel = document.getElementById('sel-item-room');
+    const msg = document.getElementById('item-msg');
+    const name = nameInp.value.trim();
+    if(!name){
+      msg.className='msg error'; msg.textContent='Please enter an item description.'; return;
+    }
+    const lw = document.getElementById('limit-warning');
+    if(!isLicensed() && unit.items.length >= 20){
+      lw.textContent = 'Free version is limited to 20 checklist items per unit. Enter a licence key to remove the limit.';
+      lw.style.display = 'block';
+      return;
+    }
+    lw.style.display = 'none';
+    lw.textContent = '';
+    unit.items.push({id:genId(), name:name, room:roomSel.value, checked:false});
+    saveState();
+    nameInp.value='';
+    msg.className='msg success'; msg.textContent='Item added.';
+    renderAll();
+  };
+
+  window.toggleItem = function(itemId){
+    const unit = getActiveUnit();
+    if(!unit) return;
+    const item = unit.items.find(i=>i.id===itemId);
+    if(item){ item.checked=!item.checked; saveState(); renderAll(); }
+  }
+
+  window.deleteItem = function(itemId){
+    const unit = getActiveUnit();
+    if(!unit) return;
+    unit.items = unit.items.filter(i=>i.id!==itemId);
+    saveState();
+    renderAll();
+  }
+
+  /* ── Expenses ── */
+  window.addExpense = function(){
+    const unit = getActiveUnit();
+    if(!unit) return;
+    const amtInp = document.getElementById('inp-exp-amount');
+    const descInp = document.getElementById('inp-exp-desc');
+    const dateInp = document.getElementById('inp-exp-date');
+    const msg = document.getElementById('exp-msg');
+    const amount = parseFloat(amtInp.value);
+    const desc = descInp.value.trim();
+    const date = dateInp.value || '';
+    if(isNaN(amount)||amount<=0){
+      msg.className='msg error'; msg.textContent='Please enter a positive amount.'; return;
+    }
+    if(!desc){
+      msg.className='msg error'; msg.textContent='Please enter a description.'; return;
+    }
+    unit.expenses.push({id:genId(), amount:amount, desc:desc, date:date});
+    saveState();
+    amtInp.value=''; descInp.value=''; dateInp.value='';
+    msg.className='msg success'; msg.textContent='Expense added.';
+    switchTab('expenses');
+    renderAll();
+  };
+
+  window.startEditExpense = function(expId){
+    editingExpenseId = expId;
+    const unit = getActiveUnit();
+    if(!unit) return;
+    const exp = unit.expenses.find(e=>e.id===expId);
+    if(!exp) return;
+    document.getElementById('inp-exp-amount').value = exp.amount;
+    document.getElementById('inp-exp-desc').value = exp.desc;
+    document.getElementById('inp-exp-date').value = exp.date || '';
+    document.getElementById('btn-exp-submit').style.display='none';
+    document.getElementById('btn-exp-save').style.display='';
+    switchTab('expenses');
+  }
+
+  window.saveExpense = function(){
+    const unit = getActiveUnit();
+    if(!unit || !editingExpenseId) return;
+    const amtInp = document.getElementById('inp-exp-amount');
+    const descInp = document.getElementById('inp-exp-desc');
+    const dateInp = document.getElementById('inp-exp-date');
+    const msg = document.getElementById('exp-msg');
+    const amount = parseFloat(amtInp.value);
+    const desc = descInp.value.trim();
+    const date = dateInp.value || '';
+    if(isNaN(amount)||amount<=0){
+      msg.className='msg error'; msg.textContent='Please enter a positive amount.'; return;
+    }
+    if(!desc){
+      msg.className='msg error'; msg.textContent='Please enter a description.'; return;
+    }
+    const exp = unit.expenses.find(e=>e.id===editingExpenseId);
+    if(exp){ exp.amount=amount; exp.desc=desc; exp.date=date; saveState(); }
+    editingExpenseId=null;
+    amtInp.value=''; descInp.value=''; dateInp.value='';
+    document.getElementById('btn-exp-submit').style.display='';
+    document.getElementById('btn-exp-save').style.display='none';
+    msg.className='msg success'; msg.textContent='Expense updated.';
+    renderAll();
+  };
+
+  window.deleteExpense = function(expId){
+    const unit = getActiveUnit();
+    if(!unit) return;
+    unit.expenses = unit.expenses.filter(e=>e.id!==expId);
+    saveState();
+    if(editingExpenseId===expId){
+      editingExpenseId=null;
+      document.getElementById('inp-exp-amount').value='';
+      document.getElementById('inp-exp-desc').value='';
+      document.getElementById('inp-exp-date').value='';
+      document.getElementById('btn-exp-submit').style.display='';
+      document.getElementById('btn-exp-save').style.display='none';
+    }
+    renderAll();
+  }
+
+  /* ── Vacancy ── */
+  window.addVacancy = function(){
+    const unit = getActiveUnit();
+    if(!unit) return;
+    const startInp = document.getElementById('inp-vac-start');
+    const endInp = document.getElementById('inp-vac-end');
+    const msg = document.getElementById('vac-msg');
+    const start = startInp.value;
+    const end = endInp.value;
+    if(!start||!end){
+      msg.className='msg error'; msg.textContent='Please enter both start and end dates.'; return;
+    }
+    const sd = new Date(start + 'T00:00:00'); const ed = new Date(end + 'T00:00:00');
+    if(ed < sd){
+      msg.className='msg error'; msg.textContent='End date must be after start date.'; return;
+    }
+    const days = Math.round((ed.getTime() - sd.getTime()) / 86400000);
+    unit.vacancies.push({id:genId(), start:start, end:end, days:days});
+    saveState();
+    startInp.value=''; endInp.value='';
+    msg.className='msg success'; msg.textContent='Vacancy period added.';
+    renderAll();
+  };
+
+  window.deleteVacancy = function(vacId){
+    const unit = getActiveUnit();
+    if(!unit) return;
+    unit.vacancies = unit.vacancies.filter(v=>v.id!==vacId);
+    saveState();
+    renderAll();
+  }
+
+  window.deleteUnit = function(unitId){
+    if(!confirm('Delete this unit and all its records?')) return;
+    state.units = state.units.filter(u=>u.id!==unitId);
+    if(activeUnitId===unitId){activeUnitId=null;editingExpenseId=null;}
+    saveState();
+    renderAll();
+  }
+
+  window.clearAllData = function(){
+    if(!confirm('Clear all units and records? This cannot be undone.')) return;
+    state.units = [];
+    activeUnitId = null;
+    editingExpenseId = null;
+    saveState();
+    renderAll();
+    const cm = document.getElementById('clear-msg');
+    cm.className='msg success'; cm.textContent='All data cleared.';
+    setTimeout(()=>{cm.className='msg';cm.textContent='';},2000);
+  }
+
+  /* ── Tabs ── */
+  window.switchTab = function(tab){
+    document.querySelectorAll('.tab-btn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.tab===tab);
+    });
+    document.querySelectorAll('.tab-panel').forEach(p=>{
+      p.classList.toggle('active', p.id==='panel-'+tab);
+    });
+    if(tab==='report') renderReport();
+  };
+
+  /* ── Report ── */
+  function renderReport(){
+    const unit = getActiveUnit();
+    const el = document.getElementById('report-content');
+    if(!unit){el.innerHTML='<p class="no-data">No unit selected.</p>'; return;}
+    let h = '<h3>Damage & Turnover Report — '+esc(unit.name)+'</h3>';
+    h += '<p><strong>Checklist</strong></p>';
+    if(unit.items.length===0) h+='<p class="no-data">No items.</p>';
+    else {
+      h+='<table style="width:100%;border-collapse:collapse;font-size:.85rem">';
+      h+='<tr style="border-bottom:1px solid #ccc"><th style="text-align:left;padding:.25rem">Room</th><th style="text-align:left;padding:.25rem">Item</th><th style="text-align:left;padding:.25rem">Status</th></tr>';
+      unit.items.forEach(i=>{
+        h+='<tr style="border-bottom:1px solid #eee"><td style="padding:.25rem">'+esc(i.room)+'</td><td style="padding:.25rem">'+esc(i.name)+'</td><td style="padding:.25rem">'+(i.checked?'Done':'Pending')+'</td></tr>';
+      });
+      h+='</table>';
+    }
+    h += '<p style="margin-top:.75rem"><strong>Expenses</strong></p>';
+    let total=0;
+    if(unit.expenses.length===0) h+='<p class="no-data">No expenses.</p>';
+    else {
+      h+='<table style="width:100%;border-collapse:collapse;font-size:.85rem">';
+      h+='<tr style="border-bottom:1px solid #ccc"><th style="text-align:left;padding:.25rem">Description</th><th style="text-align:left;padding:.25rem">Date</th><th style="text-align:right;padding:.25rem">Amount</th></tr>';
+      unit.expenses.forEach(e=>{
+        total+=e.amount;
+        h+='<tr style="border-bottom:1px solid #eee"><td style="padding:.25rem">'+esc(e.desc)+'</td><td style="padding:.25rem">'+esc(e.date||'—')+'</td><td style="text-align:right;padding:.25rem">$'+e.amount.toFixed(2)+'</td></tr>';
+      });
+      h+='<tr style="font-weight:700"><td style="padding:.25rem">Total</td><td></td><td style="text-align:right;padding:.25rem">$'+total.toFixed(2)+'</td></tr>';
+      h+='</table>';
+    }
+    h += '<p style="margin-top:.75rem"><strong>Vacancy</strong></p>';
+    let totalDays=0;
+    if(unit.vacancies.length===0) h+='<p class="no-data">No vacancy periods.</p>';
+    else {
+      h+='<table style="width:100%;border-collapse:collapse;font-size:.85rem">';
+      h+='<tr style="border-bottom:1px solid #ccc"><th style="text-align:left;padding:.25rem">Start</th><th style="text-align:left;padding:.25rem">End</th><th style="text-align:right;padding:.25rem">Days</th></tr>';
+      unit.vacancies.forEach(v=>{
+        totalDays+=v.days;
+        h+='<tr style="border-bottom:1px solid #eee"><td style="padding:.25rem">'+esc(v.start)+'</td><td style="padding:.25rem">'+esc(v.end)+'</td><td style="text-align:right;padding:.25rem">'+v.days+'</td></tr>';
+      });
+      h+='<tr style="font-weight:700"><td colspan="2" style="padding:.25rem">Total</td><td style="text-align:right;padding:.25rem">'+totalDays+'</td></tr>';
+      h+='</table>';
+    }
+    el.innerHTML=h;
+  }
+
+  window.startRenameUnit = function(unitId){
+    const li = document.querySelector('li[data-uid="'+unitId+'"]');
+    if(!li) return;
+    const unit = state.units.find(u=>u.id===unitId);
+    if(!unit) return;
+    li.innerHTML = '<input data-testid="unit-rename" type="text" value="'+esc(unit.name)+'" style="flex:1 1 120px" id="rename-inp">';
+    li.innerHTML += '<button data-testid="unit-save" class="btn-primary btn-sm" onclick="event.stopPropagation();saveRenameUnit(\''+unitId+'\')">Save</button>';
+    const inp = document.getElementById('rename-inp');
+    inp.focus();
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter')saveRenameUnit(unitId);});
+  };
+
+  window.saveRenameUnit = function(unitId){
+    const inp = document.querySelector('[data-testid="unit-rename"]');
+    if(!inp) return;
+    const name = inp.value.trim();
+    if(!name){
+      const msg = document.getElementById('unit-msg');
+      msg.className='msg error'; msg.textContent='Unit name cannot be empty.';
+      return;
+    }
+    const unit = state.units.find(u=>u.id===unitId);
+    if(unit){ unit.name=name; saveState(); }
+    renderAll();
+  };
+
+  window.printReport = function(){
+    switchTab('report');
+    renderReport();
+    setTimeout(()=>window.print(), 100);
+  };
+
+  window.exportCSV = function(){
+    if(!isLicensed()){
+      alert('CSV export requires a paid licence.');
+      return;
+    }
+    let rows = ['Unit,Type,Description,Amount,Date,Room,Start,End,Days,Checked'];
+    state.units.forEach(u=>{
+      u.items.forEach(i=>{
+        rows.push(csvEscape(u.name)+',Item,'+csvEscape(i.name)+',,,'+csvEscape(i.room)+',,,,'+(i.checked?'yes':'no'));
+      });
+      u.expenses.forEach(e=>{
+        rows.push(csvEscape(u.name)+',Expense,'+csvEscape(e.desc)+','+e.amount+','+csvEscape(e.date||'')+',,,,');
+      });
+      u.vacancies.forEach(v=>{
+        rows.push(csvEscape(u.name)+',Vacancy,,,,,'+v.start+','+v.end+','+v.days);
+      });
+    });
+    const blob = new Blob([rows.join('\n')],{type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'unitproof-export.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  function csvEscape(s){return '"'+(s||'').replace(/"/g,'""')+'"'}
+
+  /* ── Render ── */
+  function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+  function renderAll(){
+    renderLicence();
+    renderUnitList();
+    renderWorkArea();
+  }
+
+  function renderUnitList(){
+    const ul = document.getElementById('unit-list');
+    if(state.units.length===0){
+      ul.innerHTML='<li class="no-data" style="border:none">No units yet. Add one above.</li>';
+      return;
+    }
+    let h='';
+    state.units.forEach((u,idx)=>{
+      const n=idx+1;
+      const cls = u.id===activeUnitId?'unit-item active':'unit-item';
+      h+='<li class="'+cls+'" data-uid="'+esc(u.id)+'" tabindex="0" role="button" onkeydown="if(event.key===\'Enter\')selectUnit(\''+u.id+'\')">';
+      h+='<span class="unit-name-text">'+esc(u.name)+'</span>';
+      h+='<button class="btn-sm" data-testid="unit-edit-'+n+'" onclick="event.stopPropagation();startRenameUnit(\''+u.id+'\')">Edit</button>';
+      h+='<button class="btn-danger btn-sm" data-testid="unit-delete-'+n+'" onclick="event.stopPropagation();deleteUnit(\''+u.id+'\')">Delete</button>';
+      h+='</li>';
+    });
+    ul.innerHTML=h;
+    ul.querySelectorAll('li[data-uid]').forEach(li=>{
+      li.addEventListener('click',function(e){
+        if(e.target.tagName==='BUTTON')return;
+        selectUnit(li.getAttribute('data-uid'));
+      });
+    });
+  }
+
+  function renderWorkArea(){
+    const area = document.getElementById('work-area');
+    const unit = getActiveUnit();
+    area.style.display='';
+    if(!unit){
+      document.getElementById('work-unit-title').textContent = 'No unit selected';
+      document.getElementById('item-list').innerHTML='<li class="no-data" style="border:none">Add a unit above to get started.</li>';
+      document.getElementById('expense-list').innerHTML='<li class="no-data" style="border:none">No expenses yet.</li>';
+      document.getElementById('vac-list').innerHTML='<p class="no-data">No vacancy periods yet.</p>';
+      document.getElementById('remaining-count').textContent='0';
+      document.getElementById('expense-total').textContent='$0.00';
+      document.getElementById('vacancy-days').textContent='0';
+      return;
+    }
+    document.getElementById('work-unit-title').textContent = unit.name;
+
+    /* Checklist */
+    const itemList = document.getElementById('item-list');
+    let ih='';
+    unit.items.forEach((item,idx)=>{
+      const n=idx+1;
+      const cls = item.checked?'item-row checked':'item-row';
+      ih+='<li><div class="'+cls+'">';
+      ih+='<input type="checkbox" data-testid="item-check-'+n+'" '+(item.checked?'checked':'')+' onchange="toggleItem(\''+item.id+'\')" aria-label="'+esc(item.name)+'">';
+      ih+='<span class="item-label">'+esc(item.name)+'</span>';
+      ih+='<span class="item-room-tag">'+esc(item.room)+'</span>';
+      ih+='<button class="btn-danger btn-sm" onclick="deleteItem(\''+item.id+'\')" aria-label="Delete item">✕</button>';
+      ih+='</div></li>';
+    });
+    if(unit.items.length===0) ih='<li class="no-data" style="border:none">No checklist items yet.</li>';
+    itemList.innerHTML=ih;
+
+    const remaining = unit.items.filter(i=>!i.checked).length;
+    document.getElementById('remaining-count').textContent = remaining;
+
+    /* Item cap info */
+    const capInfo = document.getElementById('item-cap-info');
+    if(!isLicensed()){
+      const used = unit.items.length;
+      const cap = 20;
+      if(used >= 16){
+        capInfo.textContent = used + ' of ' + cap + ' items (free limit)';
+        capInfo.style.color = used >= cap ? 'var(--clr-danger)' : 'var(--clr-warn)';
+        capInfo.style.fontWeight = '700';
+      } else {
+        capInfo.textContent = used + ' of ' + cap + ' items';
+        capInfo.style.color = 'var(--clr-text2)';
+        capInfo.style.fontWeight = '';
+      }
+    } else {
+      capInfo.textContent = '';
+    }
+
+    /* Expenses */
+    const expList = document.getElementById('expense-list');
+    let eh='';
+    let total=0;
+    unit.expenses.forEach((exp,idx)=>{
+      const n=idx+1;
+      total+=exp.amount;
+      eh+='<li><div class="expense-row">';
+      eh+='<span class="exp-desc">'+esc(exp.desc)+(exp.date?' <span style="color:#666;font-size:.8rem">('+esc(exp.date)+')</span>':'')+'</span>';
+      eh+='<span class="exp-amount">$'+exp.amount.toFixed(2)+'</span>';
+      eh+='<button class="btn-sm" data-testid="expense-edit-'+n+'" onclick="startEditExpense(\''+exp.id+'\')">Edit</button>';
+      eh+='<button class="btn-danger btn-sm" data-testid="expense-delete-'+n+'" onclick="deleteExpense(\''+exp.id+'\')">Delete</button>';
+      eh+='</div></li>';
+    });
+    if(unit.expenses.length===0) eh='<li class="no-data" style="border:none">No expenses yet.</li>';
+    expList.innerHTML=eh;
+    document.getElementById('expense-total').textContent = '$'+total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+
+    /* Vacancy */
+    const vacList = document.getElementById('vac-list');
+    let vh='';
+    let totalDays=0;
+    unit.vacancies.forEach(v=>{
+      totalDays+=v.days;
+      vh+='<div class="vac-entry">'+esc(v.start)+' → '+esc(v.end)+' ('+v.days+' days) <button class="btn-danger btn-sm" onclick="deleteVacancy(\''+v.id+'\')">✕</button></div>';
+    });
+    if(unit.vacancies.length===0) vh='<p class="no-data">No vacancy periods yet.</p>';
+    vacList.innerHTML=vh;
+    document.getElementById('vacancy-days').textContent = totalDays;
+
+    /* Reset expense form if not editing */
+    if(!editingExpenseId){
+      document.getElementById('btn-exp-submit').style.display='';
+      document.getElementById('btn-exp-save').style.display='none';
+      document.getElementById('inp-exp-date').value='';
+    }
+  }
+
+  /* ── Init ── */
+  renderAll();
+})();
+</script>
+</body>
+</html>

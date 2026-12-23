@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WrenchQuote — Repair Shop Estimate Builder</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#f5f5f5;--card:#fff;--text:#1a1a1a;--muted:#555;--border:#ccc;--accent:#1a5276;--accent-light:#2980b9;--danger:#c0392b;--success:#27ae60;--input-bg:#fff;--input-border:#888;--radius:6px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:10px;font-size:15px;line-height:1.5}
+h1{font-size:1.4rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:0 0 8px;color:var(--accent)}
+h3{font-size:1rem;margin:0 0 6px}
+.container{max-width:900px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;margin-bottom:2px;font-size:.9rem}
+input[type="text"],input[type="number"],select{width:100%;padding:7px 8px;border:1px solid var(--input-border);border-radius:4px;font-size:1rem;background:var(--input-bg);color:var(--text)}
+input:focus,select:focus{outline:2px solid var(--accent-light);outline-offset:1px}
+button{padding:7px 14px;border:none;border-radius:4px;font-size:.9rem;cursor:pointer;font-weight:600}
+button:focus{outline:2px solid var(--accent-light);outline-offset:1px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-light)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#e74c3c}
+.btn-secondary{background:#666;color:#fff}
+.btn-secondary:hover{background:#888}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#2ecc71}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:100px}
+.row .narrow{flex:0 0 auto;min-width:80px}
+.msg{padding:6px 10px;border-radius:4px;margin:6px 0;font-size:.9rem;display:none}
+.msg-error{background:#fdecea;color:var(--danger);border:1px solid var(--danger)}
+.msg-success{background:#eafaf1;color:#1e8449;border:1px solid var(--success)}
+.msg.show{display:block}
+.line-item{border:1px solid var(--border);border-radius:4px;padding:10px;margin-bottom:8px;background:#fafafa}
+.line-item-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.line-item-info{flex:1}
+.line-item-actions{display:flex;gap:6px}
+.total-display{font-size:1.3rem;font-weight:700;padding:10px;background:#eaf2f8;border-radius:4px;text-align:center}
+.payment-section{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.payment-section>*{flex:1;min-width:120px}
+.payment-section .narrow{flex:0 0 auto;min-width:auto}
+.balance-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.balance-row>div{flex:1;min-width:120px}
+.license-section{margin-top:8px}
+.license-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.license-row>*{flex:1;min-width:150px}
+.license-row .narrow{flex:0 0 auto;min-width:auto}
+.hidden{display:none!important}
+.empty-msg{color:var(--muted);font-style:italic;padding:8px 0}
+.customer-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.customer-tag{background:var(--accent);color:#fff;padding:4px 10px;border-radius:12px;font-size:.85rem;cursor:pointer;border:none}
+.customer-tag.active{background:var(--accent-light);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent-light)}
+.payment-list{margin-top:8px}
+.payment-item{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:.9rem}
+.payment-item-actions{display:flex;gap:6px}
+.markup-inline{display:inline-flex;align-items:center;gap:3px;font-size:.85rem}
+.markup-inline input{width:50px;padding:2px 4px;font-size:.85rem}
+.markup-inline button{padding:2px 8px;font-size:.8rem}
+#estimate-view{display:none}
+@media(max-width:500px){.row{flex-direction:column}.row>*{min-width:100%}.payment-section{flex-direction:column}.payment-section>*{min-width:100%}.license-row{flex-direction:column}.license-row>*{min-width:100%}}
+#print-sheet{display:none}
+@media print{
+  body{background:#fff;padding:0;font-size:12pt}
+  .container{max-width:100%}
+  .card{border:none;padding:0;margin-bottom:10px}
+  #print-sheet{display:block!important}
+  #app-main{display:none!important}
+  #print-sheet table{width:100%;border-collapse:collapse}
+  #print-sheet th,#print-sheet td{border:1px solid #333;padding:6px;text-align:left}
+  #print-sheet th{background:#eee}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div id="app-main">
+<h1>WrenchQuote</h1>
+<p style="color:var(--muted);margin:0 0 12px">Build repair estimates with parts markup, labor charges, and payment tracking. Runs in the browser; data stays on this device.</p>
+
+<div class="card">
+<h2>Customer</h2>
+<div class="row">
+<div>
+<label for="new-customer-name">Customer name</label>
+<input type="text" id="new-customer-name" data-testid="new-customer-name" placeholder="Enter customer name" autocomplete="off">
+</div>
+<div class="narrow" style="display:flex;align-items:flex-end">
+<button type="button" class="btn-primary" data-testid="add-customer" id="btn-add-customer">Add</button>
+</div>
+<div>
+<label for="customer-select">Switch customer</label>
+<select id="customer-select" data-testid="customer-select"><option value="">— select —</option></select>
+</div>
+</div>
+<div class="customer-list" id="customer-tags"></div>
+<div style="margin-top:8px">
+<button type="button" class="btn-danger" data-testid="delete-customer" id="btn-delete-customer" style="font-size:.8rem;padding:4px 10px">Delete this customer</button>
+<button type="button" class="btn-secondary" data-testid="clear-customer-estimate" id="btn-clear-estimate" style="font-size:.8rem;padding:4px 10px;margin-left:6px">Clear estimate lines</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Default Markup</h2>
+<p style="margin:0 0 6px;color:var(--muted);font-size:.9rem">Sets the default for new parts lines. Each line can also have its own markup edited after adding.</p>
+<div class="row">
+<div class="narrow">
+<label for="markup-select">Markup %</label>
+<select id="markup-select" data-testid="markup-select">
+<option value="0">0%</option>
+<option value="10">10%</option>
+<option value="20">20%</option>
+<option value="25">25%</option>
+<option value="30">30%</option>
+<option value="35">35%</option>
+<option value="40" selected>40%</option>
+<option value="50">50%</option>
+<option value="60">60%</option>
+<option value="75">75%</option>
+<option value="100">100%</option>
+</select>
+</div>
+<div class="narrow">
+<label for="custom-markup-input">Custom %</label>
+<input type="number" id="custom-markup-input" data-testid="custom-markup-input" min="0" max="999" step="0.1" placeholder="e.g. 45">
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Add Parts</h2>
+<div id="error-message" class="msg msg-error" data-testid="error-message"></div>
+<button type="button" class="btn-success hidden" data-testid="confirm-edit" id="btn-confirm-edit" style="margin:0 0 8px">Confirm edit</button>
+<div class="row">
+<div style="flex:2">
+<label for="parts-name">Part name</label>
+<input type="text" id="parts-name" data-testid="parts-name" placeholder="e.g. Brake Pads">
+</div>
+<div class="narrow">
+<label for="parts-cost">Unit cost</label>
+<input type="number" id="parts-cost" data-testid="parts-cost" min="0" step="0.01" placeholder="0.00">
+</div>
+<div class="narrow">
+<label for="parts-qty">Qty</label>
+<input type="number" id="parts-qty" data-testid="parts-qty" min="1" step="1" value="1">
+</div>
+<div class="narrow" style="display:flex;align-items:flex-end">
+<button type="button" class="btn-primary" data-testid="add-parts-item" id="btn-add-parts">Add</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Add Labor</h2>
+
+<div class="row">
+<div class="narrow">
+<label for="labor-hours">Hours</label>
+<input type="number" id="labor-hours" data-testid="labor-hours" min="0" step="0.1" placeholder="0.0">
+</div>
+<div class="narrow">
+<label for="labor-rate">Rate $/hr</label>
+<input type="number" id="labor-rate" data-testid="labor-rate" min="0" step="0.01" placeholder="0.00">
+</div>
+<div class="narrow" style="display:flex;align-items:flex-end">
+<button type="button" class="btn-primary" data-testid="add-labor-item" id="btn-add-labor">Add</button>
+</div>
+</div>
+<div style="margin-top:8px;display:flex;align-items:center;gap:6px">
+<label style="margin:0;font-size:.85rem;font-weight:400;color:var(--muted)">Default rate: $<span id="default-labor-rate-display">0.00</span></label>
+<button type="button" class="btn-secondary" id="btn-set-default-rate" style="padding:2px 10px;font-size:.8rem">Set default</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Estimate Lines</h2>
+<div id="lines-container"></div>
+<div class="total-display" data-testid="estimate-total">0.00</div>
+</div>
+
+<div class="card">
+<h2>Payments</h2>
+<div class="payment-section">
+<div class="narrow">
+<label for="payment-amount">Amount</label>
+<input type="number" id="payment-amount" data-testid="payment-amount" min="0" step="0.01" placeholder="0.00">
+</div>
+<div class="narrow" style="display:flex;align-items:flex-end">
+<button type="button" class="btn-success" data-testid="record-payment" id="btn-record-payment">Record</button>
+</div>
+</div>
+<div class="balance-row">
+<div><strong>Paid:</strong> <span data-testid="paid-total">0.00</span></div>
+<div><strong>Remaining:</strong> <span data-testid="remaining-balance">0.00</span></div>
+</div>
+<div class="payment-list" id="payment-list"></div>
+</div>
+
+<div class="card">
+<h2>Customer View</h2>
+<p style="margin:0 0 6px;color:var(--muted);font-size:.9rem">Preview the estimate as the customer would see it.</p>
+<button type="button" class="btn-primary" data-testid="estimate-view-btn" id="btn-estimate-view">Show estimate</button>
+</div>
+
+<div class="card license-section">
+<h2>License</h2>
+<p style="margin:0 0 6px;color:var(--muted);font-size:.85rem">License key is checked on this device only — no server involved.</p>
+<div class="row">
+<div>
+<label for="license-key">License key</label>
+<input type="text" id="license-key" data-testid="license-key" placeholder="XXXX-XXXX-XXXX-XXXX">
+</div>
+<div class="narrow" style="display:flex;align-items:flex-end">
+<button type="button" class="btn-primary" data-testid="license-apply" id="btn-license-apply">Apply</button>
+</div>
+</div>
+<div id="license-error" class="msg msg-error" data-testid="license-error"></div>
+<div id="license-status" data-testid="license-status" style="margin-top:6px;font-weight:600"></div>
+<div id="licensed-features" class="hidden" style="margin-top:10px">
+<button type="button" data-testid="csv-export-btn" id="btn-csv" class="btn-secondary">Export CSV</button>
+<button type="button" data-testid="print-sheet-btn" id="btn-print" class="btn-secondary" style="margin-left:8px">Print Sheet</button>
+</div>
+</div>
+</div>
+
+<div id="estimate-view">
+<div class="card" style="border:2px solid var(--accent)">
+<h2 style="margin-bottom:2px">Estimate</h2>
+<div id="estimate-view-content"></div>
+<button type="button" class="btn-secondary" data-testid="close-estimate-view" id="btn-close-est-view" style="margin-top:10px">Back to workbench</button>
+</div>
+</div>
+
+<div id="print-sheet"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var STORAGE_KEY = "wrenchquote_data";
+var LICENSE_KEY_STORAGE = "wrenchquote_license";
+
+var state = {
+  customers: {},
+  currentCustomer: "",
+  licensed: false,
+  defaultLaborRate: 0
+};
+
+var editingLine = null;
+
+function loadState(){
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) {
+      var saved = JSON.parse(raw);
+      state.customers = saved.customers || {};
+      state.currentCustomer = saved.currentCustomer || "";
+      state.defaultLaborRate = saved.defaultLaborRate || 0;
+    }
+  } catch(e){}
+  try {
+    var lic = localStorage.getItem(LICENSE_KEY_STORAGE);
+    if(lic && lic.trim() !== "") {
+      state.licensed = true;
+    }
+  } catch(e){}
+}
+
+function saveState(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      customers: state.customers,
+      currentCustomer: state.currentCustomer,
+      defaultLaborRate: state.defaultLaborRate
+    }));
+  } catch(e){}
+}
+
+function saveLicense(key){
+  try {
+    localStorage.setItem(LICENSE_KEY_STORAGE, key);
+  } catch(e){}
+}
+
+function getCustomer(name){
+  if(!name) return null;
+  if(!state.customers[name]){
+    state.customers[name] = { lines: [], payments: [] };
+  }
+  return state.customers[name];
+}
+
+function getMarkup(){
+  var customInput = document.getElementById("custom-markup-input");
+  if(customInput && customInput.value.trim() !== ""){
+    var cv = parseFloat(customInput.value);
+    if(!isNaN(cv) && cv >= 0) return cv;
+  }
+  var v = parseFloat(document.getElementById("markup-select").value);
+  return isNaN(v) || v < 0 ? 0 : v;
+}
+
+function fmt(n){
+  return n.toFixed(2);
+}
+
+function showMsg(text){
+  var el = document.getElementById("error-message");
+  if(!el) return;
+  el.textContent = text;
+  el.classList.add("show");
+}
+
+function clearMsg(){
+  var el = document.getElementById("error-message");
+  if(el){ el.classList.remove("show"); el.textContent = ""; }
+}
+
+function calcLinePrice(line){
+  if(line.type === "parts"){
+    return line.cost * line.qty * (1 + line.markup/100);
+  } else {
+    return line.hours * line.rate;
+  }
+}
+
+function calcTotal(){
+  if(!state.currentCustomer) return 0;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust) return 0;
+  var total = 0;
+  for(var i = 0; i < cust.lines.length; i++){
+    total += calcLinePrice(cust.lines[i]);
+  }
+  return total;
+}
+
+function calcPaid(){
+  if(!state.currentCustomer) return 0;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust) return 0;
+  var paid = 0;
+  for(var i = 0; i < cust.payments.length; i++){
+    paid += cust.payments[i].amount;
+  }
+  return paid;
+}
+
+function renderCustomerSelect(){
+  var sel = document.getElementById("customer-select");
+  sel.innerHTML = '<option value="">— select —</option>';
+  var names = Object.keys(state.customers).sort();
+  for(var i = 0; i < names.length; i++){
+    var opt = document.createElement("option");
+    opt.value = names[i];
+    opt.textContent = names[i];
+    if(names[i] === state.currentCustomer) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function renderCustomerTags(){
+  var container = document.getElementById("customer-tags");
+  container.innerHTML = "";
+  var names = Object.keys(state.customers).sort();
+  for(var i = 0; i < names.length; i++){
+    var name = names[i];
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "customer-tag" + (name === state.currentCustomer ? " active" : "");
+    btn.textContent = name;
+    btn.setAttribute("data-name", name);
+    btn.setAttribute("data-testid", "customer-select-" + name);
+    container.appendChild(btn);
+  }
+}
+
+function switchCustomer(name){
+  state.currentCustomer = name;
+  saveState();
+  renderCustomerSelect();
+  renderCustomerTags();
+  renderLines();
+  renderTotals();
+  renderPayments();
+}
+
+function addCustomer(){
+  var name = document.getElementById("new-customer-name").value.trim();
+  if(!name){
+    showMsg("Enter a customer name.");
+    return;
+  }
+  clearMsg();
+  getCustomer(name);
+  state.currentCustomer = name;
+  saveState();
+  document.getElementById("new-customer-name").value = "";
+  renderCustomerSelect();
+  renderCustomerTags();
+  renderLines();
+  renderTotals();
+  renderPayments();
+}
+
+function renderLines(){
+  var container = document.getElementById("lines-container");
+  container.innerHTML = "";
+  if(!state.currentCustomer){
+    container.innerHTML = '<div class="empty-msg">Select or create a customer to start an estimate.</div>';
+    return;
+  }
+  var cust = state.customers[state.currentCustomer];
+  if(!cust || cust.lines.length === 0){
+    container.innerHTML = '<div class="empty-msg">No lines yet. Add parts or labor above.</div>';
+    return;
+  }
+  for(var idx = 0; idx < cust.lines.length; idx++){
+    var line = cust.lines[idx];
+    var div = document.createElement("div");
+    div.className = "line-item";
+    var price = calcLinePrice(line);
+    var desc = "";
+    if(line.type === "parts"){
+      desc = line.name + " — $" + fmt(line.cost) + " × " + line.qty;
+    } else {
+      desc = "Labor — " + line.hours + " hrs × $" + fmt(line.rate) + "/hr";
+    }
+    var markupSpan = "";
+    if(line.type === "parts"){
+      markupSpan = '<span class="markup-inline">Markup: <span data-testid="line-markup" data-idx="' + idx + '">' + line.markup + '%</span> <input type="number" min="0" max="999" step="1" value="' + line.markup + '" data-testid="line-markup-input" data-idx="' + idx + '" aria-label="Markup percent for this line" style="width:50px"> <button type="button" class="btn-secondary" data-action="markup-apply" data-idx="' + idx + '" style="padding:2px 6px;font-size:.75rem">Set</button></span> ';
+    }
+    var priceTestId = line.type === "parts" ? "parts-line-price" : "labor-line-price";
+    div.innerHTML = '<div class="line-item-info"><strong>' + escapeHtml(desc) + '</strong><br>' +
+      markupSpan + 'Price: <span data-testid="' + priceTestId + '" data-line-idx="' + idx + '">' + fmt(price) + '</span></div>' +
+      '<div class="line-item-actions">' +
+      '<button type="button" class="btn-secondary" data-testid="edit-line-' + (idx+1) + '" data-action="edit" data-idx="' + idx + '">Edit</button>' +
+      '<button type="button" class="btn-danger" data-testid="delete-line-' + (idx+1) + '" data-action="delete" data-idx="' + idx + '">Delete</button>' +
+      '</div>';
+    container.appendChild(div);
+  }
+
+  var buttons = container.querySelectorAll("button[data-action]");
+  for(var i = 0; i < buttons.length; i++){
+    buttons[i].addEventListener("click", function(e){
+      e.stopPropagation();
+      var action = this.getAttribute("data-action");
+      var idx = parseInt(this.getAttribute("data-idx"), 10);
+      if(action === "edit") startEdit(idx);
+      else if(action === "delete") deleteLine(idx);
+      else if(action === "markup-apply") applyLineMarkup(idx);
+    });
+  }
+}
+
+function applyLineMarkup(idx){
+  if(!state.currentCustomer) return;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust || idx < 0 || idx >= cust.lines.length) return;
+  var line = cust.lines[idx];
+  if(line.type !== "parts") return;
+  var container = document.getElementById("lines-container");
+  var inputs = container.querySelectorAll('[data-testid="line-markup-input"][data-idx="' + idx + '"]');
+  if(inputs.length === 0) return;
+  var val = parseFloat(inputs[0].value);
+  if(isNaN(val) || val < 0) val = 0;
+  line.markup = val;
+  saveState();
+  renderLines();
+  renderTotals();
+}
+
+function escapeHtml(str){
+  var div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderTotals(){
+  var total = calcTotal();
+  var paid = calcPaid();
+  var remaining = total - paid;
+  document.querySelector('[data-testid="estimate-total"]').textContent = fmt(total);
+  document.querySelector('[data-testid="paid-total"]').textContent = fmt(paid);
+  document.querySelector('[data-testid="remaining-balance"]').textContent = fmt(remaining);
+}
+
+function startEdit(idx){
+  if(!state.currentCustomer) return;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust || idx < 0 || idx >= cust.lines.length) return;
+  var line = cust.lines[idx];
+  editingLine = { customer: state.currentCustomer, lineIndex: idx };
+  document.getElementById("btn-confirm-edit").classList.remove("hidden");
+
+  if(line.type === "parts"){
+    document.getElementById("parts-name").value = line.name;
+    document.getElementById("parts-cost").value = line.cost;
+    document.getElementById("parts-qty").value = line.qty;
+    document.getElementById("markup-select").value = String(line.markup);
+  } else {
+    document.getElementById("labor-hours").value = line.hours;
+    document.getElementById("labor-rate").value = line.rate;
+  }
+}
+
+function hideConfirmEdit(){
+  var b = document.getElementById("btn-confirm-edit");
+  if(b) b.classList.add("hidden");
+}
+
+function confirmEdit(){
+  if(!editingLine) return;
+  var cust = state.customers[editingLine.customer];
+  if(!cust){ hideConfirmEdit(); return; }
+  var line = cust.lines[editingLine.lineIndex];
+  if(!line){ hideConfirmEdit(); return; }
+  if(line.type === "parts"){
+    addPartsLine();
+  } else {
+    addLaborLine();
+  }
+  hideConfirmEdit();
+}
+
+function deleteLine(idx){
+  if(!state.currentCustomer) return;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust) return;
+  if(idx < 0 || idx >= cust.lines.length) return;
+  cust.lines.splice(idx, 1);
+  saveState();
+  renderLines();
+  renderTotals();
+}
+
+function addPartsLine(){
+  clearMsg();
+  if(!state.currentCustomer){
+    showMsg("Select or create a customer first");
+    return;
+  }
+  var name = document.getElementById("parts-name").value.trim();
+  var cost = parseFloat(document.getElementById("parts-cost").value);
+  var qty = parseInt(document.getElementById("parts-qty").value, 10);
+  var markup = getMarkup();
+
+  if(!name){
+    showMsg("Part name is required.");
+    return;
+  }
+  if(isNaN(cost) || cost < 0){
+    showMsg("Enter a valid unit cost.");
+    return;
+  }
+  if(isNaN(qty) || qty < 1){
+    showMsg("Quantity must be at least 1.");
+    return;
+  }
+
+  var cust = getCustomer(state.currentCustomer);
+
+  if(editingLine && editingLine.customer === state.currentCustomer){
+    var line = cust.lines[editingLine.lineIndex];
+    if(line.type === "parts"){
+      line.name = name;
+      line.cost = cost;
+      line.qty = qty;
+      line.markup = markup;
+      editingLine = null;
+      hideConfirmEdit();
+      saveState();
+      renderLines();
+      renderTotals();
+      clearInputs("parts");
+      return;
+    }
+  }
+
+  if(!state.licensed && cust.lines.length >= 10){
+    showMsg("Free version is limited to 10 lines. Enter a license key to remove the limit.");
+    return;
+  }
+
+  cust.lines.push({
+    type: "parts",
+    name: name,
+    cost: cost,
+    qty: qty,
+    markup: markup
+  });
+  editingLine = null;
+  saveState();
+  renderLines();
+  renderTotals();
+  clearInputs("parts");
+}
+
+function addLaborLine(){
+  clearMsg();
+  if(!state.currentCustomer){
+    showMsg("Select or create a customer first");
+    return;
+  }
+  var hours = parseFloat(document.getElementById("labor-hours").value);
+  var rate = parseFloat(document.getElementById("labor-rate").value);
+
+  if(isNaN(hours) || hours <= 0){
+    showMsg("Enter valid hours (greater than 0).");
+    return;
+  }
+  if(isNaN(rate) || rate < 0){
+    showMsg("Enter a valid hourly rate.");
+    return;
+  }
+
+  var cust = getCustomer(state.currentCustomer);
+
+  if(editingLine && editingLine.customer === state.currentCustomer){
+    var line = cust.lines[editingLine.lineIndex];
+    if(line.type === "labor"){
+      line.hours = hours;
+      line.rate = rate;
+      editingLine = null;
+      hideConfirmEdit();
+      saveState();
+      renderLines();
+      renderTotals();
+      clearInputs("labor");
+      return;
+    }
+  }
+
+  if(!state.licensed && cust.lines.length >= 10){
+    showMsg("Free version is limited to 10 lines. Enter a license key to remove the limit.");
+    return;
+  }
+
+  cust.lines.push({
+    type: "labor",
+    hours: hours,
+    rate: rate
+  });
+  editingLine = null;
+  saveState();
+  renderLines();
+  renderTotals();
+  clearInputs("labor");
+}
+
+function clearInputs(type){
+  if(type === "parts"){
+    document.getElementById("parts-name").value = "";
+    document.getElementById("parts-cost").value = "";
+    document.getElementById("parts-qty").value = "1";
+    document.getElementById("custom-markup-input").value = "";
+  } else {
+    document.getElementById("labor-hours").value = "";
+    if(state.defaultLaborRate > 0){
+      document.getElementById("labor-rate").value = state.defaultLaborRate;
+    } else {
+      document.getElementById("labor-rate").value = "";
+    }
+  }
+}
+
+function recordPayment(){
+  clearMsg();
+  if(!state.currentCustomer){
+    showMsg("Select or create a customer first");
+    return;
+  }
+  var amount = parseFloat(document.getElementById("payment-amount").value);
+  if(isNaN(amount) || amount <= 0){
+    showMsg("Enter a valid payment amount.");
+    return;
+  }
+  var cust = getCustomer(state.currentCustomer);
+  cust.payments.push({ amount: amount });
+  saveState();
+  renderTotals();
+  renderPayments();
+  document.getElementById("payment-amount").value = "";
+}
+
+function deletePayment(idx){
+  if(!state.currentCustomer) return;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust || idx < 0 || idx >= cust.payments.length) return;
+  cust.payments.splice(idx, 1);
+  saveState();
+  renderTotals();
+  renderPayments();
+}
+
+function renderPayments(){
+  var container = document.getElementById("payment-list");
+  if(!container) return;
+  container.innerHTML = "";
+  if(!state.currentCustomer) return;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust || cust.payments.length === 0) return;
+  for(var i = 0; i < cust.payments.length; i++){
+    var div = document.createElement("div");
+    div.className = "payment-item";
+    div.innerHTML = '<span>Payment: $' + fmt(cust.payments[i].amount) + '</span>' +
+      '<div class="payment-item-actions">' +
+      '<button type="button" class="btn-danger" data-testid="delete-payment-' + (i+1) + '" data-pay-idx="' + i + '" style="padding:2px 8px;font-size:.75rem">Remove</button>' +
+      '</div>';
+    container.appendChild(div);
+  }
+  var btns = container.querySelectorAll("button[data-pay-idx]");
+  for(var j = 0; j < btns.length; j++){
+    btns[j].addEventListener("click", function(){
+      deletePayment(parseInt(this.getAttribute("data-pay-idx"), 10));
+    });
+  }
+}
+
+function applyLicense(){
+  var key = document.getElementById("license-key").value.trim();
+  var errEl = document.getElementById("license-error");
+  errEl.classList.remove("show");
+  errEl.textContent = "";
+
+  if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)){
+    errEl.textContent = "Key must be XXXX-XXXX-XXXX-XXXX";
+    errEl.classList.add("show");
+    return;
+  }
+
+  state.licensed = true;
+  saveLicense(key);
+  updateLicenseUI();
+}
+
+function updateLicenseUI(){
+  if(state.licensed){
+    document.getElementById("licensed-features").classList.remove("hidden");
+    document.getElementById("license-status").textContent = "Licensed";
+  } else {
+    document.getElementById("licensed-features").classList.add("hidden");
+    document.getElementById("license-status").textContent = "";
+  }
+}
+
+function exportCSV(){
+  if(!state.currentCustomer) return;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust || cust.lines.length === 0) return;
+
+  var csv = "Type,Description,Qty,Unit Cost/Rate,Markup %,Line Price\n";
+  for(var i = 0; i < cust.lines.length; i++){
+    var line = cust.lines[i];
+    var price = calcLinePrice(line);
+    if(line.type === "parts"){
+      csv += "Parts,\"" + line.name.replace(/"/g,'""') + "\"," + line.qty + "," + fmt(line.cost) + "," + line.markup + "," + fmt(price) + "\n";
+    } else {
+      csv += "Labor,\"Labor - " + line.hours + " hrs\"," + line.hours + "," + fmt(line.rate) + ",," + fmt(price) + "\n";
+    }
+  }
+  csv += "Total,,,," + fmt(calcTotal()) + "\n";
+
+  var blob = new Blob([csv], {type: "text/csv;charset=utf-8;"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "estimate-" + (state.currentCustomer || "export") + ".csv";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+}
+
+function printSheet(){
+  if(!state.currentCustomer) return;
+  var cust = state.customers[state.currentCustomer];
+  if(!cust) return;
+
+  var printDiv = document.getElementById("print-sheet");
+  var html = '<h2 style="margin-bottom:4px">Estimate — ' + escapeHtml(state.currentCustomer) + '</h2>';
+  html += '<table style="width:100%;border-collapse:collapse;margin-top:10px">';
+  html += '<thead><tr><th style="border:1px solid #333;padding:6px;text-align:left;background:#eee">Type</th><th style="border:1px solid #333;padding:6px;text-align:left;background:#eee">Description</th><th style="border:1px solid #333;padding:6px;text-align:left;background:#eee">Qty</th><th style="border:1px solid #333;padding:6px;text-align:left;background:#eee">Unit Price</th><th style="border:1px solid #333;padding:6px;text-align:left;background:#eee">Line Price</th></tr></thead>';
+  html += '<tbody>';
+
+  for(var i = 0; i < cust.lines.length; i++){
+    var line = cust.lines[i];
+    var price = calcLinePrice(line);
+    if(line.type === "parts"){
+      html += '<tr><td style="border:1px solid #333;padding:6px">Parts</td><td style="border:1px solid #333;padding:6px">' + escapeHtml(line.name) + '</td><td style="border:1px solid #333;padding:6px">' + line.qty + '</td><td style="border:1px solid #333;padding:6px">$' + fmt(line.cost) + '</td><td style="border:1px solid #333;padding:6px">' + fmt(price) + '</td></tr>';
+    } else {
+      html += '<tr><td style="border:1px solid #333;padding:6px">Labor</td><td style="border:1px solid #333;padding:6px">' + line.hours + ' hrs @ $' + fmt(line.rate) + '/hr</td><td style="border:1px solid #333;padding:6px">' + line.hours + '</td><td style="border:1px solid #333;padding:6px">$' + fmt(line.rate) + '</td><td style="border:1px solid #333;padding:6px">' + fmt(price) + '</td></tr>';
+    }
+  }
+
+  html += '</tbody></table>';
+  html += '<p style="margin-top:12px;font-size:1.2rem;font-weight:700">Subtotal: ' + fmt(calcTotal()) + '</p>';
+
+  var paid = calcPaid();
+  var remaining = calcTotal() - paid;
+  if(paid > 0 || cust.payments.length > 0){
+    html += '<p style="margin-top:8px;font-size:1rem">Paid: ' + fmt(paid) + '</p>';
+    html += '<p style="margin-top:4px;font-size:1rem;font-weight:700">Balance Due: ' + fmt(remaining) + '</p>';
+  }
+
+  printDiv.innerHTML = html;
+  window.print();
+}
+
+function deleteCustomer(){
+  if(!state.currentCustomer) {
+    showMsg("No customer selected.");
+    return;
+  }
+  var name = state.currentCustomer;
+  delete state.customers[name];
+  state.currentCustomer = "";
+  saveState();
+  renderCustomerSelect();
+  renderCustomerTags();
+  renderLines();
+  renderTotals();
+  renderPayments();
+  clearMsg();
+}
+
+function clearEstimate(){
+  if(!state.currentCustomer) {
+    showMsg("No customer selected.");
+    return;
+  }
+  var cust = state.customers[state.currentCustomer];
+  if(cust){
+    cust.lines = [];
+    cust.payments = [];
+    saveState();
+    renderLines();
+    renderTotals();
+    renderPayments();
+    clearMsg();
+  }
+}
+
+function showEstimateView(){
+  if(!state.currentCustomer){
+    showMsg("Select or create a customer first");
+    return;
+  }
+  var cust = state.customers[state.currentCustomer];
+  var content = document.getElementById("estimate-view-content");
+  if(!cust || cust.lines.length === 0){
+    content.innerHTML = '<p>No lines on this estimate yet.</p>';
+  } else {
+    var html = '<table style="width:100%;border-collapse:collapse;margin-top:8px">';
+    html += '<thead><tr><th style="border-bottom:2px solid var(--accent);padding:6px;text-align:left">Item</th><th style="border-bottom:2px solid var(--accent);padding:6px;text-align:right">Qty</th><th style="border-bottom:2px solid var(--accent);padding:6px;text-align:right">Price</th></tr></thead><tbody>';
+    for(var i = 0; i < cust.lines.length; i++){
+      var line = cust.lines[i];
+      var price = calcLinePrice(line);
+      if(line.type === "parts"){
+        html += '<tr><td style="padding:6px;border-bottom:1px solid var(--border)">' + escapeHtml(line.name) + '</td><td style="padding:6px;text-align:right;border-bottom:1px solid var(--border)">' + line.qty + '</td><td style="padding:6px;text-align:right;border-bottom:1px solid var(--border)">$' + fmt(price) + '</td></tr>';
+      } else {
+        html += '<tr><td style="padding:6px;border-bottom:1px solid var(--border)">Labor (' + line.hours + ' hrs @ $' + fmt(line.rate) + '/hr)</td><td style="padding:6px;text-align:right;border-bottom:1px solid var(--border)">' + line.hours + '</td><td style="padding:6px;text-align:right;border-bottom:1px solid var(--border)">$' + fmt(price) + '</td></tr>';
+      }
+    }
+    html += '</tbody></table>';
+    html += '<div style="margin-top:12px;font-size:1.2rem;font-weight:700;text-align:right">Total: $' + fmt(calcTotal()) + '</div>';
+    var paid = calcPaid();
+    if(paid > 0){
+      html += '<div style="margin-top:4px;text-align:right;color:var(--muted)">Paid: $' + fmt(paid) + ' · Remaining: $' + fmt(calcTotal() - paid) + '</div>';
+    }
+    content.innerHTML = html;
+  }
+  document.getElementById("app-main").style.display = "none";
+  document.getElementById("estimate-view").style.display = "block";
+}
+
+function closeEstimateView(){
+  document.getElementById("app-main").style.display = "";
+  document.getElementById("estimate-view").style.display = "none";
+}
+
+function init(){
+  loadState();
+
+  updateLicenseUI();
+  renderCustomerSelect();
+  renderCustomerTags();
+  renderLines();
+  renderTotals();
+  renderPayments();
+
+  document.getElementById("btn-add-customer").addEventListener("click", addCustomer);
+
+  document.getElementById("customer-select").addEventListener("change", function(){
+    var name = this.value;
+    if(name){
+      switchCustomer(name);
+    }
+  });
+
+  document.getElementById("customer-tags").addEventListener("click", function(e){
+    var btn = e.target.closest(".customer-tag");
+    if(btn){
+      switchCustomer(btn.getAttribute("data-name"));
+    }
+  });
+
+  document.getElementById("btn-confirm-edit").addEventListener("click", confirmEdit);
+  document.getElementById("btn-add-parts").addEventListener("click", addPartsLine);
+  document.getElementById("btn-add-labor").addEventListener("click", addLaborLine);
+  document.getElementById("btn-record-payment").addEventListener("click", recordPayment);
+  document.getElementById("btn-license-apply").addEventListener("click", applyLicense);
+  document.getElementById("btn-csv").addEventListener("click", exportCSV);
+  document.getElementById("btn-print").addEventListener("click", printSheet);
+  document.getElementById("btn-delete-customer").addEventListener("click", deleteCustomer);
+  document.getElementById("btn-clear-estimate").addEventListener("click", clearEstimate);
+  document.getElementById("btn-estimate-view").addEventListener("click", showEstimateView);
+  document.getElementById("btn-close-est-view").addEventListener("click", closeEstimateView);
+}
+
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
