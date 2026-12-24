@@ -748,27 +748,41 @@ function updateLicenseUI(){
 }
 
 function exportCSV(){
-  if(!state.currentCustomer) return;
-  var cust = state.customers[state.currentCustomer];
-  if(!cust || cust.lines.length === 0) return;
+  var names = Object.keys(state.customers);
+  var hasLines = false;
+  for(var c = 0; c < names.length; c++){
+    if(state.customers[names[c]].lines.length > 0){ hasLines = true; break; }
+  }
+  if(!hasLines) return;
 
-  var csv = "Type,Description,Qty,Unit Cost/Rate,Markup %,Line Price\n";
-  for(var i = 0; i < cust.lines.length; i++){
-    var line = cust.lines[i];
-    var price = calcLinePrice(line);
-    if(line.type === "parts"){
-      csv += "Parts,\"" + line.name.replace(/"/g,'""') + "\"," + line.qty + "," + fmt(line.cost) + "," + line.markup + "," + fmt(price) + "\n";
-    } else {
-      csv += "Labor,\"Labor - " + line.hours + " hrs\"," + line.hours + "," + fmt(line.rate) + ",," + fmt(price) + "\n";
+  var csv = "Customer,Type,Description,Qty,Unit Cost/Rate,Markup %,Line Price\n";
+  var grandTotal = 0;
+  for(var ci = 0; ci < names.length; ci++){
+    var cname = names[ci];
+    var cust = state.customers[cname];
+    var custTotal = 0;
+    for(var i = 0; i < cust.lines.length; i++){
+      var line = cust.lines[i];
+      var price = calcLinePrice(line);
+      custTotal += price;
+      if(line.type === "parts"){
+        csv += "\"" + cname.replace(/"/g,'""') + "\",Parts,\"" + line.name.replace(/"/g,'""') + "\"," + line.qty + "," + fmt(line.cost) + "," + line.markup + "," + fmt(price) + "\n";
+      } else {
+        csv += "\"" + cname.replace(/"/g,'""') + "\",Labor,\"Labor - " + line.hours + " hrs\"," + line.hours + "," + fmt(line.rate) + ",," + fmt(price) + "\n";
+      }
+    }
+    grandTotal += custTotal;
+    if(cust.lines.length > 0){
+      csv += "\"" + cname.replace(/"/g,'""') + "\",Subtotal,,,,," + fmt(custTotal) + "\n";
     }
   }
-  csv += "Total,,,," + fmt(calcTotal()) + "\n";
+  csv += "Grand Total,,,,,," + fmt(grandTotal) + "\n";
 
   var blob = new Blob([csv], {type: "text/csv;charset=utf-8;"});
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
-  a.download = "estimate-" + (state.currentCustomer || "export") + ".csv";
+  a.download = "wrenchquote-all-estimates.csv";
   a.style.display = "none";
   document.body.appendChild(a);
   a.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
